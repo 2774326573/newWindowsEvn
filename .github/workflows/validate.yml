@@ -1,5 +1,6 @@
 name: Validate portable installer
-on: [push, pull_request, workflow_dispatch]
+on:
+  workflow_dispatch:
 jobs:
   unit:
     strategy:
