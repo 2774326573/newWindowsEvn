@@ -68,7 +68,7 @@ class InstallerTests(unittest.TestCase):
                     installer.require_yazi_nvim_platform()
 
     def test_yazi_nvim_template_is_machine_independent(self):
-        lua = (ROOT / 'config/nvim/lua/plugins/yazi.lua').read_text()
+        lua = (ROOT / 'config/nvim/lua/plugins/yazi.lua').read_text(encoding='utf-8')
         self.assertIn('mikavilpas/yazi.nvim', lua)
         self.assertIn('<leader>fy', lua)
         self.assertIn('<leader>fY', lua)
