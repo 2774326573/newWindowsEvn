@@ -45,7 +45,33 @@ function devhelp {
 }
 
 function githelp {
-    param([string]$Mode = 'status')
+    param([string]$Mode = 'home')
+    if ($Mode -eq 'home') {
+        while ($true) {
+            Write-Host "`n1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出"
+            Write-Host '请选择：' -NoNewline
+            $choice = [Console]::ReadLine()
+            if ($null -eq $choice -or $choice -eq 'q') { return }
+            switch ($choice) {
+                '1' { githelp status }
+                '2' { githelp run }
+                '3' {
+                    githelp menu
+                    Write-Host '输入主题名（如 commit），q 返回：' -NoNewline
+                    $topic = [Console]::ReadLine()
+                    if ($topic -and $topic -notin 'q','run','home','diagnose') { githelp $topic }
+                }
+                '4' { githelp quick }
+                default { Write-Host '请输入 1–4 或 q' }
+            }
+        }
+    }
+    if ($Mode -eq 'run') {
+        $helper = Join-Path $PSScriptRoot '../githelp.py'
+        if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/githelp.py' }
+        & python -I -X utf8 $helper
+        return
+    }
     $zh = (Get-UICulture).Name -match '^zh'
     if ($Mode -eq 'quick') { Show-GitQuickReference; return }
     if ($Mode -eq 'diagnose') {

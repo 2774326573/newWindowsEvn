@@ -319,6 +319,8 @@ def deploy(tools, offline=False, with_yazi_nvim=False):
                     link.symlink_to(found)
     if with_yazi_nvim:
         deploy_neovim_yazi()
+    helper_dir = Path.home() / '.config' if os.name == 'nt' else Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
+    deploy_file(ROOT / 'scripts/githelp.py', helper_dir / 'powershell7-dev-kit/githelp.py')
     # Ship the GitHub manual (and exported formats) next to the deployed shell kit
     # so ghhelp works even outside the repository.
     manual = ROOT / 'docs/GITHUB_MANUAL.md'

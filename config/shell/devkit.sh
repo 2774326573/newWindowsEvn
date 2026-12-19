@@ -1,4 +1,5 @@
 # Sourced by Bash/Zsh only; no network or background jobs at startup.
+if [ "${GITHELP_ONLY:-0}" != 1 ]; then
 export PATH="$HOME/.local/bin:$PATH"
 export EDITOR=nvim
 v() { nvim "$@"; }
@@ -19,6 +20,7 @@ y() {
 ff() { local chosen; chosen="$(rg --files --hidden -g '!**/.git/**' | fzf)" && [ -n "$chosen" ] && nvim -- "$chosen"; }
 if command -v zoxide >/dev/null 2>&1; then
     if [ -n "${ZSH_VERSION:-}" ]; then eval "$(zoxide init zsh)"; else eval "$(zoxide init bash)"; fi
+fi
 fi
 # Help text follows the shell locale: Chinese for zh*, English otherwise.
 devkit_zh() { case "${LC_ALL:-${LANG:-}}" in zh*) return 0 ;; *) return 1 ;; esac; }
@@ -52,9 +54,30 @@ EOF
     fi
 }
 githelp() {
-    local mode="${1:-status}" lang=en problem snapshot
+    local mode="${1:-home}" lang=en problem snapshot choice topic helper
     if devkit_zh; then lang=zh; fi
     case "$mode" in
+        home)
+            while true; do
+                echo '1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出'
+                printf '请选择：'
+                read -r choice || return 0
+                case "$choice" in
+                    1) githelp status ;;
+                    2) githelp run ;;
+                    3) githelp menu
+                       printf '输入主题名（如 commit），q 返回：'
+                       read -r topic || return 0
+                       case "$topic" in ''|q|run|home|diagnose) ;; *) githelp "$topic" ;; esac ;;
+                    4) githelp quick ;;
+                    q|Q) return 0 ;;
+                    *) echo '请输入 1–4 或 q' ;;
+                esac
+            done ;;
+        run)
+            helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/githelp.py"
+            if command -v python3 >/dev/null 2>&1; then python3 -I -X utf8 "$helper"
+            else python -I -X utf8 "$helper"; fi ;;
         quick) githelp_quick ;;
         status)
             echo 'githelp menu · githelp commit · githelp diagnose · githelp quick'

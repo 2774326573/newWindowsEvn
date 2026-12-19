@@ -47,7 +47,8 @@ PSFzf maps **Ctrl+R** to fuzzy history search and **Ctrl+T** to fuzzy path selec
 - `50-Build.ps1`: Xmake/CMake routing
 - `60-Prompt.ps1`: local Oh My Posh theme
 - `70-Help.ps1`: `devhelp` / `githelp` / `ghhelp`（帮助文字跟随系统 UI 语言：zh* 中文，其余英文）
-- `githelp` 只读检查当前仓库，上游进度来自本地记录。处理后再次运行检查状态。
+- `githelp` 打开选择菜单。选 2 或输入 `githelp run` 进入真实执行模式，每次输入一条 git 或 gh 命令，失败后直接显示处理建议。输入 q 返回。命令可能修改本地或远端。此模式不支持管道、重定向和变量展开，不要输入密钥。交互登录和编辑器保留原生终端，失败时根据退出码提供建议。普通终端命令不会被拦截。
+- `githelp status` 只读检查当前仓库，上游进度来自本地记录。处理后再次运行检查状态。
 - `githelp diagnose` 读取一行脱敏报错，在本机匹配常见问题并给出处理步骤，不自动捕获上一条命令的输出。
 - `githelp menu` 列出主题。用 `githelp commit` 练习提交，`githelp pr` 练习拉取请求，`githelp actions` 练习排查工作流。示例仅核对写法，不执行命令，输入 `q` 退出。运行 `githelp quick` 查看速查表。
 - `docs/GITHUB_MANUAL.md`：GitHub 使用手册；`ghhelp` 打开（Glow 渲染，缺省退回 Neovim），`ghhelp pdf/docx/html` 打开 `docs/export/` 导出版（`scripts/Build-Manuals.ps1` 生成）
