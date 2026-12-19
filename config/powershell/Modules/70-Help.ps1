@@ -45,15 +45,17 @@ function devhelp {
 }
 
 function githelp {
-    param([string]$Mode = 'home')
+    param([string]$Mode = 'home', [string]$CommandLine)
     if ($Mode -eq 'home') {
+        $showMenu = $true
         while ($true) {
-            Write-Host "`n1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出"
-            Write-Host '请选择：' -NoNewline
+            if ($showMenu) { Write-Host "`n1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出" }
+            $showMenu = $true
+            Write-Host '请输入编号、q 或 git / gh 指令（真实执行）：' -NoNewline
             $choice = [Console]::ReadLine()
             if ($null -eq $choice -or $choice -eq 'q') { return }
-            switch ($choice) {
-                '1' { githelp status }
+            switch ($choice.Trim()) {
+                '1' { githelp status; $showMenu = $false }
                 '2' { githelp run }
                 '3' {
                     githelp menu
@@ -62,14 +64,20 @@ function githelp {
                     if ($topic -and $topic -notin 'q','run','home','diagnose') { githelp $topic }
                 }
                 '4' { githelp quick }
-                default { Write-Host '请输入 1–4 或 q' }
+                default {
+                    if ($choice.Trim() -cmatch '^(git|gh)(\s|$)') {
+                        githelp run -CommandLine $choice.Trim()
+                        $showMenu = $false
+                    } else { Write-Host '请输入 1–4、q 或完整的 git / gh 指令' }
+                }
             }
         }
     }
     if ($Mode -eq 'run') {
         $helper = Join-Path $PSScriptRoot '../githelp.py'
         if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/githelp.py' }
-        & python -I -X utf8 $helper
+        if ($CommandLine) { & python -I -X utf8 $helper --once $CommandLine }
+        else { & python -I -X utf8 $helper }
         return
     }
     $zh = (Get-UICulture).Name -match '^zh'

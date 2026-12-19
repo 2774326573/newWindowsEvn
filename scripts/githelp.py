@@ -82,6 +82,14 @@ def run_line(line):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "--once":
+        try:
+            run_line(sys.argv[2])
+        except (ValueError, OSError) as exc:
+            print("请检查引号、文件路径和程序权限。", exc)
+        except KeyboardInterrupt:
+            pass
+        return
     print("真实执行模式 · 输入 git 或 gh 命令，可能修改仓库或远端。不要输入令牌。q 返回。")
     while True:
         try:

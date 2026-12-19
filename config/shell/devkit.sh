@@ -54,16 +54,17 @@ EOF
     fi
 }
 githelp() {
-    local mode="${1:-home}" lang=en problem snapshot choice topic helper
+    local mode="${1:-home}" lang=en problem snapshot choice topic helper show_menu=1
     if devkit_zh; then lang=zh; fi
     case "$mode" in
         home)
             while true; do
-                echo '1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出'
-                printf '请选择：'
+                if [ "$show_menu" = 1 ]; then echo '1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出'; fi
+                show_menu=1
+                printf '请输入编号、q 或 git / gh 指令（真实执行）：'
                 read -r choice || return 0
                 case "$choice" in
-                    1) githelp status ;;
+                    1) githelp status; show_menu=0 ;;
                     2) githelp run ;;
                     3) githelp menu
                        printf '输入主题名（如 commit），q 返回：'
@@ -71,13 +72,15 @@ githelp() {
                        case "$topic" in ''|q|run|home|diagnose) ;; *) githelp "$topic" ;; esac ;;
                     4) githelp quick ;;
                     q|Q) return 0 ;;
-                    *) echo '请输入 1–4 或 q' ;;
+                    git|gh|git[[:space:]]*|gh[[:space:]]*) githelp run --once "$choice"; show_menu=0 ;;
+                    *) echo '请输入 1–4、q 或完整的 git / gh 指令' ;;
                 esac
             done ;;
         run)
+            shift
             helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/githelp.py"
-            if command -v python3 >/dev/null 2>&1; then python3 -I -X utf8 "$helper"
-            else python -I -X utf8 "$helper"; fi ;;
+            if command -v python3 >/dev/null 2>&1; then python3 -I -X utf8 "$helper" "$@"
+            else python -I -X utf8 "$helper" "$@"; fi ;;
         quick) githelp_quick ;;
         status)
             echo 'githelp menu · githelp commit · githelp diagnose · githelp quick'
