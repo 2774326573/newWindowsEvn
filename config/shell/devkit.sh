@@ -54,63 +54,27 @@ EOF
     fi
 }
 githelp() {
-    local mode="${1:-home}" lang=en problem snapshot choice topic helper show_menu=1
+    local mode="${1:-home}" lang=en helper py
     if devkit_zh; then lang=zh; fi
+    helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/githelp.py"
     case "$mode" in
-        home)
-            while true; do
-                if [ "$show_menu" = 1 ]; then echo '1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出'; fi
-                show_menu=1
-                printf '请输入编号、q 或 git / gh 指令（真实执行）：'
-                read -r choice || return 0
-                case "$choice" in
-                    1) githelp status; show_menu=0 ;;
-                    2) githelp run ;;
-                    3) githelp menu
-                       printf '输入主题名（如 commit），q 返回：'
-                       read -r topic || return 0
-                       case "$topic" in ''|q|run|home|diagnose) ;; *) githelp "$topic" ;; esac ;;
-                    4) githelp quick ;;
-                    q|Q) return 0 ;;
-                    git|gh|git[[:space:]]*|gh[[:space:]]*) githelp run --once "$choice"; show_menu=0 ;;
-                    *) echo '请输入 1–4、q 或完整的 git / gh 指令' ;;
-                esac
-            done ;;
-        run)
-            shift
-            helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/githelp.py"
-            if command -v python3 >/dev/null 2>&1; then python3 -I -X utf8 "$helper" "$@"
-            else python -I -X utf8 "$helper" "$@"; fi ;;
+        home|run|status|diagnose|collab|lab)
+            if [ ! -f "$helper" ]; then
+                echo "找不到 githelp.py：$helper"
+                return 1
+            fi
+            if command -v python3 >/dev/null 2>&1; then py=python3
+            elif command -v python >/dev/null 2>&1; then py=python
+            else echo '找不到 python / python3，请先安装 Python。'; return 1; fi
+            case "$mode" in
+                home) "$py" -I -X utf8 "$helper" ;;
+                status) "$py" -I -X utf8 "$helper" --status ;;
+                diagnose) "$py" -I -X utf8 "$helper" --diagnose ;;
+                collab) "$py" -I -X utf8 "$helper" --collab ;;
+                lab) shift; "$py" -I -X utf8 "$helper" --lab "$@" ;;
+                run) shift; "$py" -I -X utf8 "$helper" "$@" ;;
+            esac ;;
         quick) githelp_quick ;;
-        status)
-            echo 'githelp menu · githelp commit · githelp diagnose · githelp quick'
-            snapshot="$(git --no-optional-locks status -sb 2>/dev/null)" || { echo 'Repository unavailable · githelp start'; return; }
-            printf '%s\n' "$snapshot" | head -21
-            if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
-                echo '先用 git status 检查。修复冲突后用 git add -- <文件> 暂存，再运行 git rebase --continue。若还有冲突，重复上述步骤。需要放弃变基时先备份手动修改，再用 git rebase --abort。'
-            elif printf '%s\n' "$snapshot" | grep -Eq '^(DD|AU|UD|UA|DU|AA|UU) '; then
-                echo '运行 git status 确认操作类型，git diff --name-only --diff-filter=U 列出冲突。逐个编辑并清除冲突标记，git add -- <文件> 后复查 git status。只有合并中且冲突全部解决才用 git merge --continue；变基用 git rebase --continue。'
-            elif [ -f "$(git rev-parse --git-path MERGE_HEAD)" ]; then
-                echo 'git diff --staged → 确认后 git merge --continue'
-            else
-                case "$snapshot" in
-                    *$'\n'*) echo 'git diff · git diff --staged · githelp commit' ;;
-                    *ahead*behind*) echo 'githelp errors' ;;
-                    *behind*) echo 'git pull --ff-only · githelp sync' ;;
-                    *) echo 'githelp sync' ;;
-                esac
-            fi ;;
-        diagnose)
-            echo '粘贴一行报错，去掉密码、令牌和私有地址 / Paste one redacted error line'
-            read -r problem || return
-            if printf '%s\n' "$problem" | grep -Eiq 'rebase.*conflict|could not apply'; then echo '先用 git status 检查。修复冲突后用 git add -- <文件> 暂存，再运行 git rebase --continue。若还有冲突，重复上述步骤。需要放弃变基时先备份手动修改，再用 git rebase --abort。'
-            elif printf '%s\n' "$problem" | grep -Eiq 'conflict|unmerged|needs merge'; then echo '运行 git status 确认操作类型，git diff --name-only --diff-filter=U 列出冲突。逐个编辑并清除冲突标记，git add -- <文件> 后复查 git status。只有合并中且冲突全部解决才用 git merge --continue；变基用 git rebase --continue。'
-            elif printf '%s\n' "$problem" | grep -Eiq 'protected branch|gh006|gh013'; then echo '不要强推。用 git status 确认本地提交，再用 git switch -c docs-fix 创建新分支，git push -u origin docs-fix 推送，然后 gh pr create 发起审查。若提示其他规则违规，先处理规则中列出的原因。'
-            elif printf '%s\n' "$problem" | grep -Eiq 'non-fast-forward|fetch first'; then echo '推送被拒。先运行 git status。若有改动，先提交或保存。工作区干净后运行 git fetch，再用 git status -sb 判断。仅落后可用 git pull --ff-only，已分叉先用 git log --oneline --left-right "HEAD...@{upstream}" 检查，勿强推。'
-            elif printf '%s\n' "$problem" | grep -Eiq 'would be overwritten|unstaged changes'; then echo '用 git status 查看改动。需要保留时可先 git stash push -u，确认保存成功后再 git pull --ff-only。更新成功后 git stash apply 恢复，检查无误前保留备份。'
-            elif printf '%s\n' "$problem" | grep -Eiq 'authentication failed|permission denied|403|permission to|repository not found'; then echo '先用 git remote -v 核对仓库地址。HTTPS 用 gh auth status 检查账号，登录失效时 gh auth login --web。SSH 检查 ssh -T git@github.com 返回的账号。账号正确仍被拒绝时，检查仓库权限和组织 SSO。'
-            elif printf '%s\n' "$problem" | grep -Eiq 'checks failed|workflow failed|process completed with exit code'; then echo '用 gh run list 找到失败的运行编号，再执行 gh run view <编号> --log-failed。先修复第一条失败原因，只有临时网络或服务故障才考虑重试。'
-            else echo '未识别 / Unknown error · git status'; fi ;;
         commit)
             echo '提交文件 / Commit · 模拟练习，不执行 / Simulation only · q 退出'
             githelp_step '查看状态' 'Check status' 'git status' || return 0

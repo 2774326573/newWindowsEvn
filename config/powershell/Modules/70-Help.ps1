@@ -1,4 +1,4 @@
-# Help functions follow the system UI language: Chinese for zh*, English otherwise.
+﻿# Help functions follow the system UI language: Chinese for zh*, English otherwise.
 function devhelp {
     if ((Get-UICulture).Name -match '^zh') {
         $lines = @(
@@ -46,112 +46,37 @@ function devhelp {
 
 function githelp {
     param([string]$Mode = 'home', [string]$CommandLine)
-    if ($Mode -eq 'home') {
-        $showMenu = $true
-        while ($true) {
-            if ($showMenu) { Write-Host "`n1  查看仓库状态    2  真实执行与自动诊断    3  模拟练习    4  命令速查    q  退出" }
-            $showMenu = $true
-            Write-Host '请输入编号、q 或 git / gh 指令（真实执行）：' -NoNewline
-            $choice = [Console]::ReadLine()
-            if ($null -eq $choice -or $choice -eq 'q') { return }
-            switch ($choice.Trim()) {
-                '1' { githelp status; $showMenu = $false }
-                '2' { githelp run }
-                '3' {
-                    githelp menu
-                    Write-Host '输入主题名（如 commit），q 返回：' -NoNewline
-                    $topic = [Console]::ReadLine()
-                    if ($topic -and $topic -notin 'q','run','home','diagnose') { githelp $topic }
-                }
-                '4' { githelp quick }
-                default {
-                    if ($choice.Trim() -cmatch '^(git|gh)(\s|$)') {
-                        githelp run -CommandLine $choice.Trim()
-                        $showMenu = $false
-                    } else { Write-Host '请输入 1–4、q 或完整的 git / gh 指令' }
-                }
+    $helper = Join-Path $PSScriptRoot '../githelp.py'
+    if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/githelp.py' }
+    if ($Mode -in 'home','run','status','diagnose','collab','lab') {
+        if (!(Test-Path $helper)) {
+            Write-Host "找不到 githelp.py：$helper"
+            return
+        }
+        $py = Get-Command python -ErrorAction SilentlyContinue
+        if (!$py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+        if (!$py) {
+            Write-Host '找不到 python，请先安装 Python 并确认在 PATH 中。'
+            return
+        }
+        switch ($Mode) {
+            'home'     { & $py.Source -I -X utf8 $helper }
+            'status'   { & $py.Source -I -X utf8 $helper --status }
+            'diagnose' { & $py.Source -I -X utf8 $helper --diagnose }
+            'collab'   { & $py.Source -I -X utf8 $helper --collab }
+            'lab' {
+                if ($CommandLine) { & $py.Source -I -X utf8 $helper --lab $CommandLine }
+                else { & $py.Source -I -X utf8 $helper --lab }
+            }
+            'run' {
+                if ($CommandLine) { & $py.Source -I -X utf8 $helper --once $CommandLine }
+                else { & $py.Source -I -X utf8 $helper }
             }
         }
-    }
-    if ($Mode -eq 'run') {
-        $helper = Join-Path $PSScriptRoot '../githelp.py'
-        if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/githelp.py' }
-        if ($CommandLine) { & python -I -X utf8 $helper --once $CommandLine }
-        else { & python -I -X utf8 $helper }
         return
     }
     $zh = (Get-UICulture).Name -match '^zh'
     if ($Mode -eq 'quick') { Show-GitQuickReference; return }
-    if ($Mode -eq 'diagnose') {
-        if ($zh) { Write-Host '粘贴一行报错，先去掉令牌、密码和私有地址。' }
-        else { Write-Host 'Paste one error line without credentials or private URLs.' }
-        $problem = [Console]::ReadLine()
-        $Mode = switch -Regex ($problem) {
-            'rebase.*conflict|could not apply' { 'rebase'; break }
-            'conflict|unmerged|needs merge' { 'conflict'; break }
-            'protected branch|gh006|gh013' { 'protected'; break }
-            'non-fast-forward|fetch first' { 'errors'; break }
-            'would be overwritten|unstaged changes' { 'blocked'; break }
-            'authentication failed|permission denied|403|permission to|repository not found' { 'auth'; break }
-            'checks failed|workflow failed|process completed with exit code' { 'actions'; break }
-            default { 'status' }
-        }
-        if ($Mode -eq 'status') { Write-Host '未识别，先检查 git status 和报错原文，暂勿重置或强推。' }
-        else {
-            switch ($Mode) {
-                'errors' { Write-Host '推送被拒。先运行 git status。若有改动，先提交或保存。工作区干净后运行 git fetch，再用 git status -sb 判断。仅落后可用 git pull --ff-only，已分叉先用 git log --oneline --left-right "HEAD...@{upstream}" 检查，勿强推。' }
-                'conflict' { Write-Host '运行 git status 确认操作类型，git diff --name-only --diff-filter=U 列出冲突。逐个编辑并清除冲突标记，git add -- <文件> 后复查 git status。只有合并中且冲突全部解决才用 git merge --continue；变基用 git rebase --continue。' }
-                'rebase' { Write-Host '先用 git status 检查。修复冲突后用 git add -- <文件> 暂存，再运行 git rebase --continue。若还有冲突，重复上述步骤。需要放弃变基时先备份手动修改，再用 git rebase --abort。' }
-                'blocked' { Write-Host '用 git status 查看改动。需要保留时可先 git stash push -u，确认保存成功后再 git pull --ff-only。更新成功后 git stash apply 恢复，检查无误前保留备份。' }
-                'auth' { Write-Host '先用 git remote -v 核对仓库地址。HTTPS 用 gh auth status 检查账号，登录失效时 gh auth login --web。SSH 检查 ssh -T git@github.com 返回的账号。账号正确仍被拒绝时，检查仓库权限和组织 SSO。' }
-                'protected' { Write-Host '不要强推。用 git status 确认本地提交，再用 git switch -c docs-fix 创建新分支，git push -u origin docs-fix 推送，然后 gh pr create 发起审查。若提示其他规则违规，先处理规则中列出的原因。' }
-                'actions' { Write-Host '用 gh run list 找到失败的运行编号，再执行 gh run view <编号> --log-failed。先修复第一条失败原因，只有临时网络或服务故障才考虑重试。' }
-            }
-            Write-Host "模拟练习 / Practice · githelp $Mode"
-            return
-        }
-    }
-    if ($Mode -eq 'status') {
-        Write-Host 'githelp menu · githelp commit · githelp diagnose · githelp quick'
-        $state = @(git --no-optional-locks status --porcelain=v1 --branch --untracked-files=normal 2>$null)
-        if ($LASTEXITCODE -ne 0 -or !$state.Count) {
-            Write-Host '无法读取仓库 / Repository unavailable · githelp start'
-            return
-        }
-        $head = $state[0]
-        $files = @($state | Select-Object -Skip 1)
-        Write-Host $head
-        $i = 0
-        foreach ($file in ($files | Select-Object -First 20)) { $i++; Write-Host "$i. $file" }
-        if ($files.Count -gt 20) { Write-Host '… git status' }
-        $dir = git rev-parse --absolute-git-dir
-        $conflicts = @($files -match '^(DD|AU|UD|UA|DU|AA|UU) ')
-        if ($conflicts.Count) { Write-Host ($conflicts -join "`n") }
-        $tip = if ((Test-Path "$dir/rebase-merge") -or (Test-Path "$dir/rebase-apply")) {
-            '先用 git status 检查。修复冲突后用 git add -- <文件> 暂存，再运行 git rebase --continue。若还有冲突，重复上述步骤。需要放弃变基时先备份手动修改，再用 git rebase --abort。'
-        } elseif ($files -match '^(DD|AU|UD|UA|DU|AA|UU) ') {
-            '运行 git status 确认操作类型，git diff --name-only --diff-filter=U 列出冲突。逐个编辑并清除冲突标记，git add -- <文件> 后复查 git status。只有合并中且冲突全部解决才用 git merge --continue；变基用 git rebase --continue。'
-        } elseif (Test-Path "$dir/MERGE_HEAD") {
-            '合并冲突已清除。先 git diff --staged 核对，确认后 git merge --continue。'
-        } elseif ($head -match 'HEAD \(no branch\)') {
-            '分离头指针 / Detached HEAD · git switch -c rescue'
-        } elseif ($files -match '^[AMDRCT]') {
-            '已有暂存内容，先 git diff --staged 核对。误加文件用 git restore --staged -- <文件> 保留修改。确认后 githelp commit'
-        } elseif ($files.Count) {
-            '检查改动 / Review edits · git diff · git add -- <file> · git add -A · githelp commit'
-        } elseif ($head -match 'ahead .*behind') {
-            '分支已分叉 / Diverged · git log --oneline --left-right "HEAD...@{upstream}" · githelp errors'
-        } elseif ($head -match 'behind ') {
-            '本地落后 / Behind · git pull --ff-only · githelp sync'
-        } elseif ($head -match 'ahead ') {
-            '本地领先 / Ahead · git log --oneline "@{upstream}..HEAD" · githelp sync'
-        } elseif ($head -notmatch '\.\.\.') {
-            '没有跟踪分支 / No upstream · git remote -v · githelp sync'
-        } else { '工作区干净 / Clean · githelp menu' }
-        Write-Host $tip
-        Write-Host '仅本地快照 / Local snapshot · githelp menu · githelp diagnose'
-        return
-    }
     $topics = @{
         commit = @(
             '提交文件 / Commit'
