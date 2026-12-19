@@ -20,3 +20,4 @@ TheDocumentFoundation.LibreOffice
 Gyan.FFmpeg
 jqlang.jq
 ImageMagick.ImageMagick
+charmbracelet.glow

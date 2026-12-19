@@ -46,7 +46,8 @@ PSFzf maps **Ctrl+R** to fuzzy history search and **Ctrl+T** to fuzzy path selec
 - `40-Git.ps1`: read-only Git shortcuts + Lazygit
 - `50-Build.ps1`: Xmake/CMake routing
 - `60-Prompt.ps1`: local Oh My Posh theme
-- `70-Help.ps1`: `devhelp`
+- `70-Help.ps1`: `devhelp` / `ghhelp`（帮助文字跟随系统 UI 语言：zh* 中文，其余英文）
+- `docs/GITHUB_MANUAL.md`：GitHub 使用手册；`ghhelp` 打开（Glow 渲染，缺省退回 Neovim），`ghhelp pdf/docx/html` 打开 `docs/export/` 导出版（`scripts/Build-Manuals.ps1` 生成）
 
 To customize, edit the **repository copies**, then run `scripts/Install-Config.ps1 -Force` to back up deployed copies and deploy changes. Alternatively edit the deployed copies locally without overwriting them.
 

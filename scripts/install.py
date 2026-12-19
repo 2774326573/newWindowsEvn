@@ -319,6 +319,17 @@ def deploy(tools, offline=False, with_yazi_nvim=False):
                     link.symlink_to(found)
     if with_yazi_nvim:
         deploy_neovim_yazi()
+    # Ship the GitHub manual (and exported formats) next to the deployed shell kit
+    # so ghhelp works even outside the repository.
+    manual = ROOT / 'docs/GITHUB_MANUAL.md'
+    if manual.is_file():
+        kit_docs = Path.home() / '.config/powershell7-dev-kit/docs'
+        deploy_file(manual, kit_docs / 'GITHUB_MANUAL.md')
+        exported = ROOT / 'docs/export'
+        if exported.is_dir():
+            for item in exported.iterdir():
+                if item.is_file():
+                    deploy_file(item, kit_docs / 'export' / item.name)
     print('Configuration:', cfg)
 
 
@@ -394,7 +405,8 @@ def main():
         install_yazi(mgr)
         if SYSTEM == 'Windows':
             for command, package in [('pwsh','Microsoft.PowerShell'), ('wt','Microsoft.WindowsTerminal'),
-                                      ('lazygit','JesseDuffield.lazygit'), ('xmake','Xmake-io.Xmake'), ('oh-my-posh','JanDeDobbeleer.OhMyPosh')]:
+                                      ('lazygit','JesseDuffield.lazygit'), ('xmake','Xmake-io.Xmake'), ('oh-my-posh','JanDeDobbeleer.OhMyPosh'),
+                                      ('glow','charmbracelet.glow')]:
                 if not shutil.which(command):
                     run(package_command(mgr, {'winget':package}))
                     refresh_path()

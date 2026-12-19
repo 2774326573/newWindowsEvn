@@ -39,7 +39,11 @@ bulk-upgraded. Review backups if you have custom Yazi bindings.
 
 Reopen your terminal and run `y` (PowerShell 7/Bash/Zsh) or `yazi` (any shell).
 Hover to preview, `J/K` to scroll preview pages, `O` for the default application,
-`o` to choose an opener, `devhelp` for shell shortcuts. Use a graphical terminal
+`o` to choose an opener, `devhelp` for shell shortcuts, `ghhelp` for the full GitHub manual (help text follows the system UI
+language: Chinese for zh*, English otherwise; `ghhelp` renders Markdown with the
+open-source Glow reader — installed automatically — and falls back to Neovim;
+run `scripts/Build-Manuals.ps1` to export PDF/DOCX/HTML copies).
+Use a graphical terminal
 with Yazi image support for PDF/Office/image previews. Font rendering and GUI
 application associations still require an interactive check.
 
