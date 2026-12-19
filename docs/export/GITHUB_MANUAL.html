@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.13" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>GitHub 使用手册</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    /* CSS for syntax highlighting */
+    html { -webkit-text-size-adjust: 100%; }
+    pre > code.sourceCode { white-space: pre; position: relative; }
+    pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+    pre > code.sourceCode > span:empty { height: 1.2em; }
+    .sourceCode { overflow: visible; }
+    code.sourceCode > span { color: inherit; text-decoration: inherit; }
+    div.sourceCode { margin: 1em 0; }
+    pre.sourceCode { margin: 0; }
+    @media screen {
+    div.sourceCode { overflow: auto; }
+    }
+    @media print {
+    pre > code.sourceCode { white-space: pre-wrap; }
+    pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+    }
+    pre.numberSource code
+      { counter-reset: source-line 0; }
+    pre.numberSource code > span
+      { position: relative; left: -4em; counter-increment: source-line; }
+    pre.numberSource code > span > a:first-child::before
+      { content: counter(source-line);
+        position: relative; left: -1em; text-align: right; vertical-align: baseline;
+        border: none; display: inline-block;
+        -webkit-touch-callout: none; -webkit-user-select: none;
+        -khtml-user-select: none; -moz-user-select: none;
+        -ms-user-select: none; user-select: none;
+        padding: 0 4px; width: 4em;
+        color: #aaaaaa;
+      }
+    pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+    div.sourceCode
+      {   }
+    @media screen {
+    pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+    }
+    code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+    code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+    code span.at { color: #7d9029; } /* Attribute */
+    code span.bn { color: #40a070; } /* BaseN */
+    code span.bu { color: #008000; } /* BuiltIn */
+    code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+    code span.ch { color: #4070a0; } /* Char */
+    code span.cn { color: #880000; } /* Constant */
+    code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+    code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+    code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+    code span.dt { color: #902000; } /* DataType */
+    code span.dv { color: #40a070; } /* DecVal */
+    code span.er { color: #ff0000; font-weight: bold; } /* Error */
+    code span.ex { } /* Extension */
+    code span.fl { color: #40a070; } /* Float */
+    code span.fu { color: #06287e; } /* Function */
+    code span.im { color: #008000; font-weight: bold; } /* Import */
+    code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+    code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+    code span.op { color: #666666; } /* Operator */
+    code span.ot { color: #007020; } /* Other */
+    code span.pp { color: #bc7a00; } /* Preprocessor */
+    code span.sc { color: #4070a0; } /* SpecialChar */
+    code span.ss { color: #bb6688; } /* SpecialString */
+    code span.st { color: #4070a0; } /* String */
+    code span.va { color: #19177c; } /* Variable */
+    code span.vs { color: #4070a0; } /* VerbatimString */
+    code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+<style>
+body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; max-width: 900px; margin: 2rem auto; line-height: 1.65; padding: 0 1rem; }
+pre { background: #f6f8fa; padding: .8rem; border-radius: 6px; overflow-x: auto; }
+code { background: #f6f8fa; padding: .1rem .3rem; border-radius: 4px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { border: 1px solid #d0d7de; padding: .4rem .6rem; text-align: left; }
+th { background: #f6f8fa; }
+blockquote { border-left: 4px solid #d0d7de; margin: 0; padding-left: 1rem; color: #57606a; }
+h2 { border-bottom: 1px solid #d0d7de; padding-bottom: .3rem; }
+</style></head>
+<body>
+<header id="title-block-header">
+<h1 class="title">GitHub 使用手册</h1>
+</header>
+<h1 id="github-使用手册详细版">GitHub 使用手册（详细版）</h1>
+<blockquote>
+<p>本手册对照 GitHub 官网（github.com /
+docs.github.com）的实际工作流编写，覆盖从注册账号到处理 PR
+冲突的完整流程。 所有命令都可在终端直接执行；<code>gh</code>
+开头的命令需要 GitHub
+CLI（<code>winget install GitHub.cli</code>，可选）。
+快速打开本手册：终端输入 <code>ghhelp</code>（Glow 渲染）或
+<code>ghhelp nvim</code>（Neovim 编辑）。</p>
+</blockquote>
+<hr />
+<h2 id="目录">目录</h2>
+<ol type="1">
+<li><a href="#一核心概念">核心概念（对照官网）</a></li>
+<li><a href="#二账号与安全">账号与安全</a></li>
+<li><a href="#三创建仓库">创建仓库</a></li>
+<li><a href="#四日常提交工作流">日常提交工作流</a></li>
+<li><a href="#五分支管理">分支管理</a></li>
+<li><a href="#六远端与同步">远端与同步</a></li>
+<li><a href="#七pull-request-完整流程">Pull Request 完整流程</a></li>
+<li><a href="#八issues-与-discussions">Issues 与 Discussions</a></li>
+<li><a href="#九撤销与急救">撤销与急救</a></li>
+<li><a href="#十标签与-release">标签与 Release</a></li>
+<li><a href="#十一github-actions-入门">GitHub Actions 入门</a></li>
+<li><a href="#十二gh-cli-速查">gh CLI 速查</a></li>
+<li><a href="#十三常见错误急救">常见错误急救</a></li>
+<li><a href="#十四命令总表">命令总表</a></li>
+</ol>
+<hr />
+<h2 id="一核心概念">一、核心概念</h2>
+<p>GitHub 官网首页的点选操作，最终都对应到这几个 git
+概念。理解了对应关系，网页和命令行可以互相替代。</p>
+<table>
+<thead>
+<tr>
+<th>GitHub 网页上的概念</th>
+<th>对应 git 命令</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Repository（仓库）</strong></td>
+<td><code>git init</code> / <code>git clone</code></td>
+<td>一个项目 = 一个仓库，含全部历史</td>
+</tr>
+<tr>
+<td><strong>Commit（提交）</strong></td>
+<td><code>git commit</code></td>
+<td>一次快照记录，不可轻易更改</td>
+</tr>
+<tr>
+<td><strong>Branch（分支）</strong></td>
+<td><code>git switch -c</code></td>
+<td>指向某条提交历史的可移动指针，默认 <code>main</code></td>
+</tr>
+<tr>
+<td><strong>Compare / pull request</strong></td>
+<td><code>git push</code> + 网页</td>
+<td>「请求别人把我的分支合并过去」</td>
+</tr>
+<tr>
+<td><strong>Fork</strong></td>
+<td><code>git clone</code> 别人的仓库</td>
+<td>复制别人的仓库到自己账号下</td>
+</tr>
+<tr>
+<td><strong>Merge（合并）</strong></td>
+<td><code>git merge</code></td>
+<td>把一个分支的改动并入另一个分支</td>
+</tr>
+<tr>
+<td><strong>Rebase</strong></td>
+<td><code>git rebase</code></td>
+<td>把提交搬到另一条基线上，历史更直</td>
+</tr>
+<tr>
+<td><strong>Clone（克隆）</strong></td>
+<td><code>git clone &lt;url&gt;</code></td>
+<td>下载整个仓库（含历史）到本地</td>
+</tr>
+<tr>
+<td><strong>Star / Watch</strong></td>
+<td>纯网页功能</td>
+<td>收藏 / 关注通知，git 无对应</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>官网页面右上角 <strong>「&lt;&gt; Code」绿色按钮 → Code 标签 →
+Clone</strong> 里的 HTTPS/SSH 地址，就是 <code>git clone</code>
+用的地址。</p>
+</blockquote>
+<hr />
+<h2 id="二账号与安全">二、账号与安全</h2>
+<h3 id="21-注册与用户名">2.1 注册与用户名</h3>
+<ol type="1">
+<li>打开 <a
+href="https://github.com/signup">https://github.com/signup</a>，填邮箱、密码、用户名。</li>
+<li>用户名就是你的主页地址：<code>github.com/用户名</code>，仓库地址也是
+<code>github.com/用户名/仓库名</code>。起名用小写字母加连字符（例如
+<code>2774326573</code>）。</li>
+</ol>
+<h3 id="22-ssh-密钥推荐配好之后-pushpull-永远免密">2.2 SSH
+密钥（推荐，配好之后 push/pull 永远免密）</h3>
+<div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 1. 生成密钥（邮箱换成你的 GitHub 邮箱；一路回车即可）</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh-keygen</span> <span class="at">-t</span> ed25519 <span class="at">-C</span> <span class="st">&quot;you@example.com&quot;</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># 2. 查看公钥内容并复制</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span> ~/.ssh/id_ed25519.pub</span></code></pre></div>
+<ol start="3" type="1">
+<li>打开 <a
+href="https://github.com/settings/keys">https://github.com/settings/keys</a>
+→ <strong>New SSH key</strong> → 粘贴公钥内容 → Add。</li>
+<li>测试（第一次连接输 <code>yes</code>）：</li>
+</ol>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ssh</span> <span class="at">-T</span> git@github.com</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="co"># 成功会显示: Hi 用户名! You&#39;ve successfully authenticated...</span></span></code></pre></div>
+<p>对照官网：<strong>Settings → SSH and GPG keys</strong> 页面。</p>
+<h3 id="23-https--token不想用-ssh-时的替代">2.3 HTTPS + Token（不想用
+SSH 时的替代）</h3>
+<p>GitHub 已不允许账号密码推代码。用 HTTPS 远端时，push 会要求登录：</p>
+<ul>
+<li><strong>Git Credential Manager</strong>（Windows Git 自带）：第一次
+push 弹浏览器授权，之后自动记住，无需手动建 token。</li>
+<li><strong>Personal Access Token（PAT）</strong>：官网 <strong>Settings
+→ Developer settings → Personal access tokens → Tokens
+(classic)</strong> → Generate new token，勾选 <code>repo</code>
+权限；生成的 token 当作密码用，用户名填 GitHub 用户名。</li>
+<li>本项目安装的 Git 已带 Credential Manager，一般无需手动处理。</li>
+</ul>
+<h3 id="24-双重验证2fa">2.4 双重验证（2FA）</h3>
+<p>官网 <strong>Settings → Password and authentication → Two-factor
+authentication</strong>。可用 TOTP 应用（如 Microsoft Authenticator）或
+passkey。2023 年后提交代码强制要求开启。</p>
+<hr />
+<h2 id="三创建仓库">三、创建仓库</h2>
+<h3 id="方式-a网页创建--本地克隆新手推荐">方式 A：网页创建 →
+本地克隆（新手推荐）</h3>
+<ol type="1">
+<li>官网右上角 <strong>＋ → New repository</strong>（或打开 <a
+href="https://github.com/new">https://github.com/new</a>）。</li>
+<li>填仓库名（如 <code>my-project</code>）；Public（公开）/
+Private（私有）二选一；勾 <strong>Add a README</strong> 初始化。</li>
+<li>点 <strong>Create repository</strong>，复制地址，然后：</li>
+</ol>
+<div class="sourceCode" id="cb3"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone git@github.com:用户名/my-project.git</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> my-project</span></code></pre></div>
+<h3 id="方式-b本地已有代码--推上去">方式 B：本地已有代码 → 推上去</h3>
+<div class="sourceCode" id="cb4"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> 已有的项目目录</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> init</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add <span class="at">-A</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;首次提交&quot;</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch <span class="at">-M</span> main                <span class="co"># 本地默认分支改名为 main</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote add origin git@github.com:用户名/my-project.git</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">-u</span> origin main           <span class="co"># -u 记住远端，以后 git push 即可</span></span></code></pre></div>
+<p>网页上建一个<strong>空仓库</strong>（不勾
+README）再执行上面命令，是最不容易出错的路径。</p>
+<h3 id="方式-cgh-cli-一条命令">方式 C：gh CLI 一条命令</h3>
+<div class="sourceCode" id="cb5"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> repo create my-project <span class="at">--public</span> <span class="at">--clone</span> <span class="at">--source</span><span class="op">=</span>.</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> repo create my-project <span class="at">--private</span>            <span class="co"># 只在远端创建</span></span></code></pre></div>
+<h3 id="删除--改名对照官网">删除 / 改名（对照官网）</h3>
+<ul>
+<li>改名：仓库页 <strong>Settings → General → Repository
+name</strong>。改完本地执行
+<code>git remote set-url origin 新地址</code>。</li>
+<li>删除：<strong>Settings → General → 拉到最底 Danger Zone → Delete
+this repository</strong>（要求输入仓库名确认，不可恢复）。</li>
+</ul>
+<hr />
+<h2 id="四日常提交工作流">四、日常提交工作流</h2>
+<p>每天写代码就是这一套循环，熟练后一分钟内完成：</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> status                 <span class="co"># ① 看改了什么（红=未暂存，绿=已暂存）</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff                   <span class="co"># ② 逐行确认改动内容</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add <span class="op">&lt;</span>文件<span class="op">&gt;</span>              <span class="co"># ③ 暂存单个文件（或 git add -A 全部）</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;修复登录页报错&quot;</span>  <span class="co"># ④ 提交，说明写「做了什么」</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push                   <span class="co"># ⑤ 推送到 GitHub</span></span></code></pre></div>
+<h3 id="commit-message-写法">commit message 写法</h3>
+<ul>
+<li>一行内写完，<strong>动词开头</strong>：「添加登录接口」「修复:
+文件列表分页错误」。</li>
+<li>想关联 issue：消息里写 <code>#12</code>；写 <code>fix #12</code>
+合并后自动关闭该 issue（对照官网 docs: <em>Closing issues using
+keywords</em>）。</li>
+</ul>
+<h3 id="gitignore哪些文件不该传">.gitignore：哪些文件不该传</h3>
+<p>仓库根目录建 <code>.gitignore</code>，每行一个规则：</p>
+<pre class="gitignore"><code>build/            # 忽略整个目录
+*.log             # 忽略所有 .log
+config.local.json # 忽略含密钥的本地配置
+!config.example.json  # 感叹号 = 例外，这个要保留</code></pre>
+<p>官方模板集合：<a
+href="https://github.com/github/gitignore">https://github.com/github/gitignore</a>（C++、Python、VisualStudio
+等现成文件）。</p>
+<p>已经提交过的文件加进 .gitignore 不会自动删除跟踪，要执行：</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> rm <span class="at">--cached</span> 文件名        <span class="co"># 停止跟踪但保留本地文件</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;停止跟踪 日志文件&quot;</span></span></code></pre></div>
+<hr />
+<h2 id="五分支管理">五、分支管理</h2>
+<h3 id="为什么用分支">为什么用分支</h3>
+<p><code>main</code>
+保持随时可发布的状态；每个新功能/修复开一条分支，做完合并回去。对照官网
+PR 页面的 <strong>Branch: xxx → main</strong> 就是这样一条分支。</p>
+<h3 id="常用操作">常用操作</h3>
+<div class="sourceCode" id="cb9"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch                    <span class="co"># 列出本地分支（* 是当前）</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> feature/login   <span class="co"># 新建并切换到新分支</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main               <span class="co"># 切回 main</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> merge feature/login       <span class="co"># 把功能分支合回 main（先切到 main）</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch <span class="at">-d</span> feature/login   <span class="co"># 合并完删除分支</span></span></code></pre></div>
+<h3 id="命名约定团队协作时保持一致">命名约定（团队协作时保持一致）</h3>
+<pre><code>feature/xxx    新功能
+fix/xxx        修复
+hotfix/xxx     线上紧急修复
+docs/xxx       文档</code></pre>
+<h3 id="查看与对比">查看与对比</h3>
+<div class="sourceCode" id="cb11"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> log <span class="at">--oneline</span> <span class="at">--graph</span> <span class="at">--all</span>   <span class="co"># 图形化看全部分支历史</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> diff main feature/login       <span class="co"># 两个分支的差异</span></span></code></pre></div>
+<hr />
+<h2 id="六远端与同步">六、远端与同步</h2>
+<h3 id="远端remote概念">远端（remote）概念</h3>
+<p><code>origin</code>
+是远端仓库的默认别名。一个仓库可以有多个远端（例如 fork
+后：<code>origin</code> 指自己的副本，<code>upstream</code>
+指原仓库）。</p>
+<div class="sourceCode" id="cb12"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote <span class="at">-v</span>                       <span class="co"># 查看已配置的远端</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote add upstream 原仓库地址    <span class="co"># 添加上游远端</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote set-url origin 新地址     <span class="co"># 改地址（仓库改名后用）</span></span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote remove upstream          <span class="co"># 删除远端</span></span></code></pre></div>
+<h3 id="fetch--pull--push-的区别">fetch / pull / push 的区别</h3>
+<table>
+<thead>
+<tr>
+<th>命令</th>
+<th>动作</th>
+<th>何时用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>git fetch</code></td>
+<td>只下载远端更新，不动本地代码</td>
+<td>想先看看别人改了什么</td>
+</tr>
+<tr>
+<td><code>git pull</code></td>
+<td>fetch + 合并到当前分支</td>
+<td>接受别人的更新</td>
+</tr>
+<tr>
+<td><code>git push</code></td>
+<td>上传本地提交</td>
+<td>你有新提交要发布</td>
+</tr>
+</tbody>
+</table>
+<p><strong>推送前先拉取</strong>是好习惯：如果远端有你没有的提交，直接
+push 会被拒绝（见<a href="#十三常见错误急救">常见错误</a>）。</p>
+<h3 id="保持-fork-与原仓库同步对照官网-fork-页面的-sync-fork-按钮">保持
+fork 与原仓库同步（对照官网 fork 页面的 Sync fork 按钮）</h3>
+<div class="sourceCode" id="cb13"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> fetch upstream</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> merge upstream/main</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div>
+<hr />
+<h2 id="七pull-request-完整流程">七、Pull Request 完整流程</h2>
+<p>PR（拉取请求）=
+「请求仓库维护者把我的分支合并过去」。给开源项目贡献代码的标准流程：</p>
+<h3 id="1-fork">1. Fork</h3>
+<p>网页打开目标仓库 → 右上角 <strong>Fork</strong> → Create
+fork。你的账号下会出现 <code>你的用户名/仓库名</code>。</p>
+<h3 id="2-克隆你的-fork并连接上游">2. 克隆你的 fork，并连接上游</h3>
+<div class="sourceCode" id="cb14"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> clone git@github.com:你的用户名/目标仓库.git</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="bu">cd</span> 目标仓库</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> remote add upstream git@github.com:原作者/目标仓库.git</span></code></pre></div>
+<h3 id="3-开分支改代码">3. 开分支改代码</h3>
+<div class="sourceCode" id="cb15"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch <span class="at">-c</span> fix/typo-in-readme</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="co"># ... 修改文件 ...</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add <span class="at">-A</span> <span class="kw">&amp;&amp;</span> <span class="fu">git</span> commit <span class="at">-m</span> <span class="st">&quot;修正 README 拼写&quot;</span></span></code></pre></div>
+<h3 id="4-推送并创建-pr">4. 推送并创建 PR</h3>
+<div class="sourceCode" id="cb16"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">-u</span> origin fix/typo-in-readme</span></code></pre></div>
+<p>推完终端会给出一条 <strong>Create a pull request</strong>
+链接（GitHub 服务端生成）；网页打开后填标题说明 → <strong>Create pull
+request</strong>。gh CLI 也可以：</p>
+<div class="sourceCode" id="cb17"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> pr create <span class="at">--title</span> <span class="st">&quot;修正 README 拼写&quot;</span> <span class="at">--body</span> <span class="st">&quot;修复 #123 提到的拼写错误&quot;</span></span></code></pre></div>
+<h3 id="5-审查与修改对照官网-pr-页签">5. 审查与修改（对照官网 PR
+页签）</h3>
+<ul>
+<li><strong>Conversation</strong>：讨论区，reviewer 留言在这里。</li>
+<li><strong>Files changed</strong>：逐行差异；点行号旁 ＋
+可以留行内评论。</li>
+<li>reviewer 要求修改 → 本地同一分支继续改 → commit → push。<strong>push
+后 PR 自动更新</strong>，不需要重开 PR。</li>
+</ul>
+<h3 id="6-合并与清理">6. 合并与清理</h3>
+<p>PR 页面绿色 <strong>Merge pull request</strong> 按钮三种方式：</p>
+<table>
+<thead>
+<tr>
+<th>方式</th>
+<th>效果</th>
+<th>适用</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Create a merge commit</td>
+<td>保留分支全部提交 + 一个合并提交</td>
+<td>默认，历史完整</td>
+</tr>
+<tr>
+<td>Squash and merge</td>
+<td>分支多个提交压成一个</td>
+<td>小功能，历史干净</td>
+</tr>
+<tr>
+<td>Rebase and merge</td>
+<td>直线性拼接，无合并提交</td>
+<td>追求线性历史</td>
+</tr>
+</tbody>
+</table>
+<p>合并后：</p>
+<div class="sourceCode" id="cb18"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> switch main</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull</span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> branch <span class="at">-d</span> fix/typo-in-readme</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin <span class="at">--delete</span> fix/typo-in-readme   <span class="co"># 删远端分支（网页按钮也可删）</span></span></code></pre></div>
+<hr />
+<h2 id="八issues-与-discussions">八、Issues 与 Discussions</h2>
+<h3
+id="issues跟踪任务和缺陷对照官网-issues-页签">Issues：跟踪任务和缺陷（对照官网
+Issues 页签）</h3>
+<ul>
+<li>网页 <strong>New issue</strong> 新建；Label（标签）分类（bug /
+enhancement / documentation）；Assignees 指派负责人。</li>
+<li>提交信息写 <code>fix #12</code>，PR 合并进默认分支后自动关闭
+#12。</li>
+<li><code>gh issue list</code> /
+<code>gh issue create --title "..." --body "..."</code>
+命令行同样可以。</li>
+</ul>
+<h3 id="discussions问答与讨论区">Discussions：问答与讨论区</h3>
+<p>仓库页 <strong>Discussions</strong>
+页签，适合「怎么用」「未来计划」这类不对应代码改动的话题。默认未开启：<strong>Settings
+→ General → Features 勾选 Discussions</strong>。</p>
+<hr />
+<h2 id="九撤销与急救">九、撤销与急救</h2>
+<p>按场景选择，<strong>先想清楚要撤销什么</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>命令</th>
+<th>危险度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>改乱了，还没 add</td>
+<td><code>git restore &lt;file&gt;</code></td>
+<td>丢弃后不可恢复</td>
+</tr>
+<tr>
+<td>add 错了文件</td>
+<td><code>git restore --staged &lt;file&gt;</code></td>
+<td>无风险，只是取消暂存</td>
+</tr>
+<tr>
+<td>commit 信息写错，还没 push</td>
+<td><code>git commit --amend</code>（改说明直接改；漏文件先 add 再
+--amend）</td>
+<td>未推送时安全</td>
+</tr>
+<tr>
+<td>commit 整个不要了，还没 push</td>
+<td><code>git reset --soft HEAD~1</code>（改动退回暂存区）</td>
+<td>无风险</td>
+</tr>
+<tr>
+<td>已经 push 的提交要撤销</td>
+<td><code>git revert &lt;提交号&gt;</code></td>
+<td>安全，生成反向提交</td>
+</tr>
+<tr>
+<td>一时手快 reset 错了</td>
+<td><code>git reflog</code> 找回提交号 →
+<code>git reset --hard &lt;提交号&gt;</code></td>
+<td>reflog 是救命稻草</td>
+</tr>
+<tr>
+<td>force push 要不要用</td>
+<td><code>git push --force-with-lease</code></td>
+<td>⚠️ 会覆盖远端历史，别人拉取会冲突；确认只有自己在用这条分支才用</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>官网对应文档：docs.github.com → <em>About Git rebase</em> /
+<em>Undoing commits</em>。原则：<strong>公共分支上永远用 revert，不用
+reset + force push</strong>。</p>
+</blockquote>
+<hr />
+<h2 id="十标签与-release">十、标签与 Release</h2>
+<h3
+id="标签tag给某个提交贴上版本号">标签（tag）：给某个提交贴上版本号</h3>
+<div class="sourceCode" id="cb19"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag                        <span class="co"># 列出</span></span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag v1.0.0                 <span class="co"># 在当前提交打标签</span></span>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag v0.9.0 <span class="op">&lt;</span>提交号<span class="op">&gt;</span>         <span class="co"># 在指定提交打标签</span></span>
+<span id="cb19-4"><a href="#cb19-4" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin v1.0.0         <span class="co"># 推送单个标签（push 默认不推标签）</span></span>
+<span id="cb19-5"><a href="#cb19-5" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push <span class="at">--tags</span>                <span class="co"># 推送全部标签</span></span>
+<span id="cb19-6"><a href="#cb19-6" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> tag <span class="at">-d</span> v1.0.0              <span class="co"># 删除本地标签</span></span>
+<span id="cb19-7"><a href="#cb19-7" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push origin <span class="at">--delete</span> v1.0.0  <span class="co"># 删除远端标签</span></span></code></pre></div>
+<h3 id="release正式发布对照官网-releases-页">Release：正式发布（对照官网
+Releases 页）</h3>
+<ol type="1">
+<li>网页仓库右侧 <strong>Releases → Create a new release</strong>。</li>
+<li>选一个 tag（或现场新建）→ 填标题和更新日志 → 可附编译好的 zip/exe →
+<strong>Publish release</strong>。</li>
+<li>gh
+CLI：<code>gh release create v1.0.0 --title "v1.0.0" --notes "首个正式版" ./产物.zip</code></li>
+</ol>
+<hr />
+<h2 id="十一github-actions-入门">十一、GitHub Actions 入门</h2>
+<p>仓库根目录建 <code>.github/workflows/ci.yml</code>，每次 push
+自动执行：</p>
+<div class="sourceCode" id="cb20"><pre
+class="sourceCode yaml"><code class="sourceCode yaml"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">name</span><span class="kw">:</span><span class="at"> CI</span></span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">on</span><span class="kw">:</span><span class="at"> </span><span class="kw">[</span><span class="at">push</span><span class="kw">,</span><span class="at"> pull_request</span><span class="kw">]</span></span>
+<span id="cb20-3"><a href="#cb20-3" aria-hidden="true" tabindex="-1"></a><span class="fu">jobs</span><span class="kw">:</span></span>
+<span id="cb20-4"><a href="#cb20-4" aria-hidden="true" tabindex="-1"></a><span class="at">  </span><span class="fu">build</span><span class="kw">:</span></span>
+<span id="cb20-5"><a href="#cb20-5" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">runs-on</span><span class="kw">:</span><span class="at"> ubuntu-latest       # GitHub 免费提供的虚拟机</span></span>
+<span id="cb20-6"><a href="#cb20-6" aria-hidden="true" tabindex="-1"></a><span class="at">    </span><span class="fu">steps</span><span class="kw">:</span></span>
+<span id="cb20-7"><a href="#cb20-7" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">uses</span><span class="kw">:</span><span class="at"> actions/checkout@v4        # 拉取代码</span></span>
+<span id="cb20-8"><a href="#cb20-8" aria-hidden="true" tabindex="-1"></a><span class="at">      </span><span class="kw">- </span><span class="fu">run</span><span class="kw">:</span><span class="at"> echo &quot;在这里写构建命令&quot;</span></span></code></pre></div>
+<p>推上去后仓库 <strong>Actions</strong> 页签看运行结果（绿色 ✓ / 红色
+✗）。本项目 <code>newWindowsEvn</code> 的
+<code>.github/workflows/validate.yml</code> 就是一个真实例子。</p>
+<p>公开仓库 Actions 免费使用；私有仓库按分钟计费（每月有免费额度）。</p>
+<hr />
+<h2 id="十二gh-cli-速查">十二、gh CLI 速查</h2>
+<p>安装：<code>winget install GitHub.cli</code>，然后
+<code>gh auth login</code> 一次登录。网页能做的大事 gh 都能做：</p>
+<div class="sourceCode" id="cb21"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> repo clone 用户名/仓库         <span class="co"># 克隆（= git clone）</span></span>
+<span id="cb21-2"><a href="#cb21-2" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> repo create 名字 <span class="at">--public</span>      <span class="co"># 创建仓库</span></span>
+<span id="cb21-3"><a href="#cb21-3" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> pr list / pr status / pr checkout 12   <span class="co"># PR 列表 / 我的 PR / 拉下 PR 代码</span></span>
+<span id="cb21-4"><a href="#cb21-4" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> pr create <span class="at">--fill</span>              <span class="co"># 用 commit 信息自动填 PR</span></span>
+<span id="cb21-5"><a href="#cb21-5" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> pr merge 12 <span class="at">--squash</span>          <span class="co"># squash 合并 PR #12</span></span>
+<span id="cb21-6"><a href="#cb21-6" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> issue list / issue create     <span class="co"># Issues</span></span>
+<span id="cb21-7"><a href="#cb21-7" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> release create v1.0 产物.zip  <span class="co"># 发布</span></span>
+<span id="cb21-8"><a href="#cb21-8" aria-hidden="true" tabindex="-1"></a><span class="ex">gh</span> browse                        <span class="co"># 在浏览器打开当前仓库（快速抵达官网）</span></span></code></pre></div>
+<hr />
+<h2 id="十三常见错误急救">十三、常见错误急救</h2>
+<h3 id="push-被拒rejected--non-fast-forward">push 被拒（rejected /
+non-fast-forward）</h3>
+<pre><code>! [rejected] main -&gt; main (fetch first)</code></pre>
+<p>原因：远端有别人（或你在别处）的提交，本地没有。先拉取再推：</p>
+<div class="sourceCode" id="cb23"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> pull <span class="at">--rebase</span>      <span class="co"># 把本地提交搬到远端提交之后，历史直</span></span>
+<span id="cb23-2"><a href="#cb23-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> push</span></code></pre></div>
+<h3 id="合并冲突merge-conflict">合并冲突（merge conflict）</h3>
+<pre><code>CONFLICT (content): Merge conflict in main.c</code></pre>
+<p>打开冲突文件，找 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> /
+<code>=======</code> / <code>&gt;&gt;&gt;&gt;&gt;&gt;&gt;</code>
+标记，手动保留正确内容后：</p>
+<div class="sourceCode" id="cb25"><pre
+class="sourceCode sh"><code class="sourceCode bash"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> add main.c</span>
+<span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a><span class="fu">git</span> commit              <span class="co"># 或 git rebase --continue（rebase 中发生的冲突）</span></span></code></pre></div>
+<p>放弃这次合并：<code>git merge --abort</code> /
+<code>git rebase --abort</code>。</p>
+<h3 id="不小心进入-detached-head">不小心进入 detached HEAD</h3>
+<pre><code>You are in &#39;detached HEAD&#39; state.</code></pre>
+<p>你切到了某个历史提交。只是看看：<code>git switch main</code>
+回来即可。 如果已经在这里改了东西：<code>git switch -c 新分支名</code>
+把改动保存成分支。</p>
+<h3 id="不小心把大文件--密钥提交了">不小心把大文件 / 密钥提交了</h3>
+<ul>
+<li>还没 push：<code>git reset --soft HEAD~1</code> → 修好 .gitignore →
+重新提交。</li>
+<li>已 push：大文件用 <strong>Git
+LFS</strong>（<code>git lfs install; git lfs track "*.psd"</code>
+后正常提交）；密钥立即在服务商处吊销并更换，然后考虑清理历史（<code>git filter-repo</code>，有风险，可开新仓库重推）。</li>
+</ul>
+<h3 id="提示-line-endings-警告lfcrlf">提示 line endings
+警告（LF/CRLF）</h3>
+<p>Windows 正常现象。用 <code>.gitattributes</code>
+统一（本项目就是这么做的）：<code>*.sh text eol=lf</code>、<code>*.bat text eol=crlf</code>，一劳永逸。</p>
+<hr />
+<h2 id="十四命令总表">十四、命令总表</h2>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>命令</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>获取仓库</td>
+<td><code>git clone &lt;url&gt;</code> /
+<code>gh repo clone 用户名/仓库</code></td>
+</tr>
+<tr>
+<td>看状态</td>
+<td><code>git status</code> / <code>git log --oneline</code> /
+<code>git diff</code></td>
+</tr>
+<tr>
+<td>提交推送</td>
+<td><code>git add -A</code> → <code>git commit -m "..."</code> →
+<code>git push</code></td>
+</tr>
+<tr>
+<td>同步更新</td>
+<td><code>git pull</code> / <code>git fetch</code></td>
+</tr>
+<tr>
+<td>分支</td>
+<td><code>git switch -c 新分支</code> / <code>git merge 分支</code> /
+<code>git branch -d 分支</code></td>
+</tr>
+<tr>
+<td>撤销</td>
+<td><code>git restore</code> / <code>git revert &lt;提交&gt;</code> /
+<code>git reset --soft HEAD~1</code></td>
+</tr>
+<tr>
+<td>救命</td>
+<td><code>git reflog</code> / <code>git stash pop</code></td>
+</tr>
+<tr>
+<td>发布</td>
+<td><code>git tag v1.0</code> → <code>git push origin v1.0</code> → 网页
+Release</td>
+</tr>
+<tr>
+<td>快速抵达官网</td>
+<td><code>gh browse</code>（仓库页）/ <code>gh pr list --web</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>官方文档入口：<a
+href="https://docs.github.com">https://docs.github.com</a>（中文切换：页面右下角语言菜单）。
+git 本体手册：<code>git help &lt;命令&gt;</code>（如
+<code>git help rebase</code>）。</p>
+</blockquote>
+<hr />
+<p><em>本手册属于 newWindowsEvn 项目文档。发现过时内容欢迎提 issue 或
+PR。</em></p>
+</body>
+</html>
+
