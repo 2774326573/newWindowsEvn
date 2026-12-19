@@ -38,6 +38,106 @@ def advice(text, tool, code):
     return "先看上方第一条报错，用 git status 检查当前操作，再用 git help -a 核对子命令。"
 
 
+
+def next_steps(exe, args):
+    """Inspect local state only. Never run a suggested operation."""
+    def read(*options):
+        return subprocess.run([exe, "--no-optional-locks", *options], stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, timeout=8, check=True).stdout
+
+    try:
+        records = read("status", "--porcelain=v2", "-z", "--branch", "--untracked-files=all")
+        prefix = read("rev-parse", "--show-prefix").decode("utf8").rstrip("\n")
+    except (subprocess.SubprocessError, OSError, UnicodeError):
+        print("无法读取工作区，请用 git status 检查所在目录。")
+        return
+    headers, pending, staged, conflicts = {}, [], 0, False
+    rows = iter(records.decode("utf8", "replace").split("\0"))
+    for row in rows:
+        if row.startswith("# branch."):
+            key, _, value = row[9:].partition(" ")
+            headers[key] = value
+        elif row.startswith("u "):
+            conflicts = True
+        elif row.startswith("? "):
+            pending.append(row[2:])
+        elif row.startswith(("1 ", "2 ")):
+            if row.startswith("2 "):
+                next(rows, None)  # original path of a rename
+            staged += row[2] != "."
+            if row[3] != ".":
+                pending.append(row.split(" ", 9 if row[0] == "2" else 8)[-1])
+    print("\n[githelp] 下一步（请自行输入）")
+    if conflicts:
+        print(advice("unmerged", "git", 1))
+        return
+    try:
+        gitdir = os.fsdecode(read("rev-parse", "--absolute-git-dir").rstrip(b"\n"))
+        for marker, action in (("rebase-merge", "rebase"), ("rebase-apply", "rebase"),
+                               ("MERGE_HEAD", "merge"), ("CHERRY_PICK_HEAD", "cherry-pick"),
+                               ("REVERT_HEAD", "revert")):
+            if os.path.exists(os.path.join(gitdir, marker)):
+                print(f"正在进行 {action}，先用 git status 核对进度，按 Git 提示继续。")
+                return
+    except (OSError, subprocess.SubprocessError):
+        print("请用 git status 核对当前操作。")
+        return
+    if pending:
+        print(f"还有 {len(pending)} 项未暂存或未跟踪。以下命令任选其一。")
+        for path in pending[:5]:
+            if not path.isprintable() or '"' in path or "\ufffd" in path:
+                print("特殊文件名请用 git status 检查。")
+                continue
+            name = path[len(prefix):] if path.startswith(prefix) else ":/" + path
+            if any(c in path for c in "*?[:"):
+                name = ":(top,literal)" + path
+            print(f'  添加单项  git add -- "{name}"')
+        if len(pending) > 5:
+            print("  查看其余文件  git status --short")
+        print("  添加整个仓库（含删除和新文件，请先检查）  git add -A")
+    if staged:
+        print(f"已暂存 {staged} 项。提交只包含暂存区内容。")
+        if not (args[1] == "diff" and ("--staged" in args or "--cached" in args)):
+            print("  检查暂存差异  git diff --staged")
+        print('  确认后提交  git commit -m "填写本次改动说明"')
+    if pending or staged:
+        if args[1] != "commit":
+            return
+    branch = headers.get("head")
+    if not branch or branch == "(detached)":
+        print("当前没有检出分支。先用 git branch 查看分支，确认后创建或切换分支。")
+        return
+    if headers.get("oid") == "(initial)":
+        print("尚无提交。先创建文件，再输入 git status。")
+        return
+    if not headers.get("upstream"):
+        try:
+            remotes = read("remote").splitlines()
+        except (OSError, subprocess.SubprocessError):
+            remotes = []
+        print("暂无跟踪分支。核对远端  git remote -v")
+        if b"origin" in remotes:
+            print("  确认发布当前分支到 origin  git push -u origin HEAD")
+        return
+    counts = headers.get("ab", "").split()
+    if len(counts) != 2:
+        print("无法判断上游进度。先用 git branch -vv 检查跟踪关系。")
+    elif counts[1] != "-0":
+        if counts[0] != "+0":
+            print('分支已分叉，先比较两端提交  git log --oneline --left-right "HEAD...@{upstream}"')
+        elif pending or staged:
+            print("上游领先。先处理剩余改动，再检查 git status。")
+        else:
+            print("上游领先，确认后快进更新  git pull --ff-only")
+    elif counts[0] != "+0":
+        print(f"按本地记录有 {counts[0][1:]} 个提交待推送。未提交的修改不会推送。")
+        print('  核对提交  git log --oneline "@{upstream}..HEAD"')
+        print("  确认后推送  git push")
+    else:
+        print("按本地记录，当前分支与上游一致。无需推送。")
+
+
+
 def run_line(line):
     lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|<>")
     lexer.whitespace_split = True
@@ -79,6 +179,12 @@ def run_line(line):
     if code and not (code == 1 and args[1:2] == ["diff"] and
                      ("--exit-code" in args or "--quiet" in args)):
         print(f"\n[githelp · {code}] {advice(tail.decode('utf8', 'replace'), tool, code)}")
+
+    elif tool == "git" and len(args) > 1 and args[1] in {
+        "status", "diff", "add", "commit", "push", "pull", "fetch", "restore",
+        "reset", "switch", "checkout", "merge", "rebase", "stash", "log", "init"
+    } and "--no-index" not in args and "--help" not in args:
+        next_steps(exe, args)
 
 
 def main():
