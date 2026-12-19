@@ -46,7 +46,10 @@ PSFzf maps **Ctrl+R** to fuzzy history search and **Ctrl+T** to fuzzy path selec
 - `40-Git.ps1`: read-only Git shortcuts + Lazygit
 - `50-Build.ps1`: Xmake/CMake routing
 - `60-Prompt.ps1`: local Oh My Posh theme
-- `70-Help.ps1`: `devhelp` / `ghhelp`（帮助文字跟随系统 UI 语言：zh* 中文，其余英文）
+- `70-Help.ps1`: `devhelp` / `githelp` / `ghhelp`（帮助文字跟随系统 UI 语言：zh* 中文，其余英文）
+- `githelp` 只读检查当前仓库，上游进度来自本地记录。处理后再次运行检查状态。
+- `githelp diagnose` 读取一行脱敏报错，在本机匹配常见问题并给出处理步骤，不自动捕获上一条命令的输出。
+- `githelp menu` 列出主题。用 `githelp commit` 练习提交，`githelp pr` 练习拉取请求，`githelp actions` 练习排查工作流。示例仅核对写法，不执行命令，输入 `q` 退出。运行 `githelp quick` 查看速查表。
 - `docs/GITHUB_MANUAL.md`：GitHub 使用手册；`ghhelp` 打开（Glow 渲染，缺省退回 Neovim），`ghhelp pdf/docx/html` 打开 `docs/export/` 导出版（`scripts/Build-Manuals.ps1` 生成）
 
 To customize, edit the **repository copies**, then run `scripts/Install-Config.ps1 -Force` to back up deployed copies and deploy changes. Alternatively edit the deployed copies locally without overwriting them.

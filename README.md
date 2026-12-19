@@ -39,7 +39,8 @@ bulk-upgraded. Review backups if you have custom Yazi bindings.
 
 Reopen your terminal and run `y` (PowerShell 7/Bash/Zsh) or `yazi` (any shell).
 Hover to preview, `J/K` to scroll preview pages, `O` for the default application,
-`o` to choose an opener, `devhelp` for shell shortcuts, `ghhelp` for the full GitHub manual (help text follows the system UI
+`o` to choose an opener, `devhelp` for shell shortcuts, `githelp` for local Git status and guidance
+(`githelp diagnose` for a redacted error line, `githelp menu` for simulated exercises, `githelp quick` for a reference), `ghhelp` for the full GitHub manual (help text follows the system UI
 language: Chinese for zh*, English otherwise; `ghhelp` renders Markdown with the
 open-source Glow reader — installed automatically — and falls back to Neovim;
 run `scripts/Build-Manuals.ps1` to export PDF/DOCX/HTML copies).
