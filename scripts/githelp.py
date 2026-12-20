@@ -663,7 +663,8 @@ def next_steps(exe, args, cwd=None):
             if name is None:
                 print(f"    {_dim('特殊文件名请用 git status 检查。')}")
                 continue
-            print(f"    {_dim('添加单项')}  {_highlight_cmd(f'git add -- \"{name}\"')}")
+            add_cmd = f'git add -- "{name}"'
+            print(f"    {_dim('添加单项')}  {_highlight_cmd(add_cmd)}")
         if len(pending) > 5:
             print(f"    {_dim('查看其余')}  {_highlight_cmd('git status --short')}")
         print(f"    {_dim('添加全部')}  {_highlight_cmd('git add -A')} {_dim('（含删除和新文件，请先检查）')}")
@@ -671,7 +672,8 @@ def next_steps(exe, args, cwd=None):
         print(f"  {_green('+')} 已暂存 {_bold(str(len(staged)))} 项。提交只包含暂存区内容。")
         if not (args[1] == "diff" and ("--staged" in args or "--cached" in args)):
             print(f"    {_dim('核对差异')}  {_highlight_cmd('git diff --staged')}")
-        print(f"    {_dim('确认提交')}  {_highlight_cmd('git commit -m \"填写本次改动说明\"')}")
+        commit_cmd = 'git commit -m "填写本次改动说明"'
+        print(f"    {_dim('确认提交')}  {_highlight_cmd(commit_cmd)}")
     if (pending or staged) and state["is_main"]:
         print(f"  {_yellow('提示：')}当前在主分支 {_bold(state['branch'])}，多人协作建议先新建分支：{_highlight_cmd('git switch -c feat/任务名')}")
     if pending or staged:
@@ -694,14 +696,16 @@ def next_steps(exe, args, cwd=None):
         print(f"  {_yellow('●')} 无法判断上游进度。先用 {_highlight_cmd('git branch -vv')} 检查跟踪关系。")
     elif state["behind"] > 0:
         if state["ahead"] > 0:
-            print(f"  {_red_b('●')} 分支已分叉，先比较两端提交  {_highlight_cmd('git log --oneline --left-right \"HEAD...@{upstream}\"')}")
+            compare_cmd = 'git log --oneline --left-right "HEAD...@{upstream}"'
+            print(f"  {_red_b('●')} 分支已分叉，先比较两端提交  {_highlight_cmd(compare_cmd)}")
         elif pending or staged:
             print(f"  {_yellow('●')} 上游领先。先处理剩余改动，再检查 {_highlight_cmd('git status')}。")
         else:
             print(f"  {_yellow('●')} 上游领先，确认后快进更新  {_highlight_cmd('git pull --ff-only')}")
     elif state["ahead"] > 0:
         print(f"  {_green('↑')} 按本地记录有 {_bold(str(state['ahead']))} 个提交待推送（未提交的修改不会推送）。")
-        print(f"    {_dim('核对提交')}  {_highlight_cmd('git log --oneline \"@{upstream}..HEAD\"')}")
+        log_cmd = 'git log --oneline "@{upstream}..HEAD"'
+        print(f"    {_dim('核对提交')}  {_highlight_cmd(log_cmd)}")
         print(f"    {_dim('确认推送')}  {_highlight_cmd('git push')}")
     else:
         print(f"  {_green('✓')} 按本地记录，当前分支与上游一致。无需推送。")
@@ -1934,7 +1938,17 @@ def interactive_loop():
             pending_choice = nxt
 
 
+def _ensure_utf8_output():
+    """Keep Chinese output intact on redirect/pipe (Windows defaults to cp1252)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf8", errors="replace")
+        except (AttributeError, OSError, ValueError):
+            pass
+
+
 def main():
+    _ensure_utf8_output()
     _enable_windows_vt()
     if len(sys.argv) == 3 and sys.argv[1] == "--once":
         try:

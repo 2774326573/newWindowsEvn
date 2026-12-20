@@ -13,6 +13,14 @@ spec = importlib.util.spec_from_file_location("githelp", Path(__file__).resolve(
 helper = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(helper)
 
+# Chinese UI output must survive cp1252 consoles/pipes (Windows CI defaults).
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        try:
+            _stream.reconfigure(encoding="utf8", errors="replace")
+        except (OSError, ValueError):
+            pass
+
 
 def _state(**overrides):
     base = {
