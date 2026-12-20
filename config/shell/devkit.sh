@@ -58,7 +58,7 @@ githelp() {
     if devkit_zh; then lang=zh; fi
     helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/githelp.py"
     case "$mode" in
-        home|run|status|diagnose|collab|lab)
+        home|menu|run|status|diagnose|collab|lab)
             if [ ! -f "$helper" ]; then
                 echo "找不到 githelp.py：$helper"
                 return 1
@@ -67,12 +67,16 @@ githelp() {
             elif command -v python >/dev/null 2>&1; then py=python
             else echo '找不到 python / python3，请先安装 Python。'; return 1; fi
             case "$mode" in
-                home) "$py" -I -X utf8 "$helper" ;;
+                home|menu) "$py" -I -X utf8 "$helper" ;;
                 status) "$py" -I -X utf8 "$helper" --status ;;
                 diagnose) "$py" -I -X utf8 "$helper" --diagnose ;;
                 collab) "$py" -I -X utf8 "$helper" --collab ;;
                 lab) shift; "$py" -I -X utf8 "$helper" --lab "$@" ;;
-                run) shift; "$py" -I -X utf8 "$helper" "$@" ;;
+                run)
+                    shift
+                    if [ "$#" -gt 0 ]; then "$py" -I -X utf8 "$helper" --once "$@"
+                    else "$py" -I -X utf8 "$helper"
+                    fi ;;
             esac ;;
         quick) githelp_quick ;;
         commit)

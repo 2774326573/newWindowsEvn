@@ -48,7 +48,7 @@ function githelp {
     param([string]$Mode = 'home', [string]$CommandLine)
     $helper = Join-Path $PSScriptRoot '../githelp.py'
     if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/githelp.py' }
-    if ($Mode -in 'home','run','status','diagnose','collab','lab') {
+    if ($Mode -in 'home','menu','run','status','diagnose','collab','lab') {
         if (!(Test-Path $helper)) {
             Write-Host "找不到 githelp.py：$helper"
             return
@@ -61,6 +61,7 @@ function githelp {
         }
         switch ($Mode) {
             'home'     { & $py.Source -I -X utf8 $helper }
+            'menu'     { & $py.Source -I -X utf8 $helper }
             'status'   { & $py.Source -I -X utf8 $helper --status }
             'diagnose' { & $py.Source -I -X utf8 $helper --diagnose }
             'collab'   { & $py.Source -I -X utf8 $helper --collab }

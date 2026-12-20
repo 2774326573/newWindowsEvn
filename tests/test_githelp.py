@@ -1,6 +1,7 @@
 import contextlib
 import importlib.util
 import io
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -54,6 +55,13 @@ class GitHelpTests(unittest.TestCase):
             ("GH006: Protected branch update failed", "受保护的主分支"),
             ("HTTP 403", "权限"),
             ("branch 'feat/x' already exists", "已存在"),
+            ("bash: gh: command not found", "PATH"),
+            ("refusing to merge unrelated histories", "allow-unrelated-histories"),
+            ("There was a problem with the editor", "core.editor"),
+            ("You are in 'detached HEAD' state", "游离"),
+            ("warning: in the working copy of 'a.txt', LF will be replaced by CRLF", "换行符"),
+            ("ssl certificate problem: self-signed certificate in certificate chain", "证书"),
+            ("error: failed to push some refs", "git fetch"),
         ]:
             with self.subTest(message=message):
                 self.assertIn(expected, helper.advice(message, "git", 1))
@@ -103,6 +111,50 @@ class GitHelpTests(unittest.TestCase):
         self.assertIsNone(helper.danger_reason(["git", "checkout", "main"]))
         self.assertIsNotNone(helper.danger_reason(["git", "branch", "-D", "old"]))
         self.assertIsNone(helper.danger_reason(["git", "branch", "-d", "old"]))
+
+    def test_gh_danger_detection(self):
+        crit = helper.danger_reason(["gh", "repo", "delete", "owner/repo", "--yes"])
+        self.assertIsNotNone(crit)
+        self.assertEqual(crit[0], "critical")
+        self.assertEqual(crit[2], "FORCE")
+
+        high = helper.danger_reason(["gh", "release", "delete", "v1.0", "--yes"])
+        self.assertIsNotNone(high)
+        self.assertEqual(high[0], "high")
+        self.assertEqual(high[2], "y")
+
+        self.assertIsNotNone(helper.danger_reason(["gh", "secret", "delete", "API_KEY"]))
+        self.assertIsNone(helper.danger_reason(["gh", "repo", "view"]))
+        self.assertIsNone(helper.danger_reason(["gh", "pr", "create"]))
+        self.assertIsNone(helper.danger_reason(["gh"]))
+        self.assertIsNone(helper.danger_reason(["git", "status"]))
+
+    def test_push_remote_delete_detection(self):
+        deleted = helper.danger_reason(["git", "push", "origin", "--delete", "feat/x"])
+        self.assertIsNotNone(deleted)
+        self.assertEqual(deleted[0], "high")
+        self.assertIsNotNone(helper.danger_reason(["git", "push", "origin", ":feat/x"]))
+        self.assertIsNone(helper.danger_reason(["git", "push"]))
+        self.assertIsNone(helper.danger_reason(["git", "push", "origin", "HEAD"]))
+        self.assertIsNone(helper.danger_reason(["git", "push", "-u", "origin", "feat/x"]))
+
+    @patch("subprocess.Popen")
+    def test_gh_danger_cancel_prevents_execution(self, popen):
+        with patch("shutil.which", return_value="gh"), \
+                patch("builtins.input", return_value=""), \
+                contextlib.redirect_stdout(io.StringIO()):
+            ok = helper.run_line("gh repo delete owner/repo --yes")
+        self.assertFalse(ok)
+        popen.assert_not_called()
+
+    def test_parse_selection(self):
+        self.assertEqual(helper._parse_selection("1 3 5-8", 10), [1, 3, 5, 6, 7, 8])
+        self.assertEqual(helper._parse_selection("8-6", 10), [6, 7, 8])
+        self.assertEqual(helper._parse_selection("3 3 2", 10), [2, 3])
+        self.assertIsNone(helper._parse_selection("0", 10))
+        self.assertIsNone(helper._parse_selection("11", 10))
+        self.assertIsNone(helper._parse_selection("abc", 10))
+        self.assertIsNone(helper._parse_selection("", 10))
 
     def test_confirm_command_safety(self):
         danger = ("critical", "overwrite main", "FORCE", "use PR")
@@ -276,7 +328,7 @@ class GuidanceTests(unittest.TestCase):
 
 
 class LabTests(unittest.TestCase):
-    def test_all_five_levels_completion_and_cleanup(self):
+    def test_all_levels_completion_and_cleanup(self):
         exe = helper.which_tool("git")
         self.assertIsNotNone(exe)
 
@@ -297,6 +349,9 @@ class LabTests(unittest.TestCase):
                         helper._lab_git(exe, work, "add", "-A")
                         helper._lab_git(exe, work, "commit", "-m", "feat: app")
                         helper._lab_git(exe, work, "push", "-u", "origin", "HEAD")
+                    elif lid == "stash":
+                        helper._lab_git(exe, work, "stash", "push", "-u", "-m", "practice stash")
+                        self.assertFalse((work / "experiment.txt").is_file())
                     elif lid == "pull":
                         helper._lab_git(exe, work, "fetch")
                         helper._lab_git(exe, work, "pull", "--ff-only")
@@ -322,7 +377,7 @@ class LabTests(unittest.TestCase):
                 self.assertFalse(Path(base).exists())
 
     def test_lessons_and_troubleshoot_metadata(self):
-        self.assertEqual(len(helper.LAB_LEVELS), 6)
+        self.assertEqual(len(helper.LAB_LEVELS), 7)
         level_ids = {lv["id"] for lv in helper.LAB_LEVELS}
         for lv in helper.LAB_LEVELS:
             lesson = lv.get("lesson")
@@ -350,7 +405,8 @@ class LabTests(unittest.TestCase):
             helper.diagnose_interactive(allow_lab=True)
         self.assertIn("为什么会这样", out.getvalue())
         self.assertIn("安全排查步骤", out.getvalue())
-        mock_lab.assert_called_once_with(start_index=3)  # diverged level
+        expected_index = next(i for i, lv in enumerate(helper.LAB_LEVELS) if lv["id"] == "diverged")
+        mock_lab.assert_called_once_with(start_index=expected_index)
 
     def test_lab_interactive_commit_and_cleanup(self):
         created = []
@@ -361,7 +417,9 @@ class LabTests(unittest.TestCase):
             created.append(Path(path))
             return path
 
-        with patch.object(helper.tempfile, "mkdtemp", side_effect=spy_mkdtemp), \
+        with tempfile.TemporaryDirectory() as folder, \
+                patch.dict(os.environ, {"GITHELP_LAB_PROGRESS": str(Path(folder) / "progress.json")}), \
+                patch.object(helper.tempfile, "mkdtemp", side_effect=spy_mkdtemp), \
                 patch.object(helper, "clear_screen"), \
                 patch("builtins.input", side_effect=["git add -A", 'git commit -m "done"', "q"]), \
                 contextlib.redirect_stdout(io.StringIO()) as out:
@@ -369,6 +427,16 @@ class LabTests(unittest.TestCase):
         self.assertIn("目标已达成", out.getvalue())
         self.assertEqual(len(created), 1)
         self.assertFalse(created[0].exists())
+
+    def test_lab_progress_round_trip(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "progress.json"
+            with patch.dict(os.environ, {"GITHELP_LAB_PROGRESS": str(path)}):
+                self.assertEqual(helper._lab_progress_load(), set())
+                helper._lab_progress_save({"commit", "not-a-level"})
+                loaded = helper._lab_progress_load()
+            self.assertEqual(loaded, {"commit"})
+            self.assertTrue(path.exists())
 
 
 if __name__ == "__main__":
