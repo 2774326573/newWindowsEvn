@@ -251,6 +251,7 @@ def format_git_path(path, prefix):
 
 
 def _git_read(exe, *options, cwd=None):
+    kwargs = {"env": _lab_env()} if cwd is not None and (Path(cwd).parent / ".githelp-lab").is_file() else {}
     return subprocess.run(
         [exe, "--no-optional-locks", *options],
         cwd=cwd,
@@ -258,6 +259,7 @@ def _git_read(exe, *options, cwd=None):
         stderr=subprocess.DEVNULL,
         timeout=8,
         check=True,
+        **kwargs,
     ).stdout
 
 
@@ -544,7 +546,7 @@ def _kill_process(proc):
             pass
 
 
-def run_args(args, exe, *, ask_confirm=False, confirm_danger=True, show_next=True, cwd=None):
+def run_args(args, exe, *, ask_confirm=False, confirm_danger=True, show_next=True, cwd=None, env=None):
     """Execute a pre-tokenized git/gh command safely without a shell."""
     tool = args[0]
     state = inspect_repo(exe, cwd=cwd) if (tool == "git" and confirm_danger) else None
@@ -572,6 +574,7 @@ def run_args(args, exe, *, ask_confirm=False, confirm_danger=True, show_next=Tru
         cwd=cwd,
         stdout=None if interactive else subprocess.PIPE,
         stderr=None if interactive else subprocess.STDOUT,
+        **({"env": env} if env is not None else {}),
     ) as proc:
         watchdog = threading.Timer(RUN_TIMEOUT_SECONDS, lambda: (timed_out.set(), _kill_process(proc)))
         watchdog.daemon = True
@@ -1112,7 +1115,7 @@ TROUBLESHOOT_TOPICS = [
         "why": "你和队友同时改了同一个文件的同一行附近，Git 不知道该留谁的，所以暂停下来等你人工决定。",
         "steps": [
             "git diff --name-only --diff-filter=U   （列出所有冲突文件）",
-            "打开冲突文件：<<<<<<< HEAD 与 ======= 之间是你的，======= 与 >>>>>>> 之间是队友的",
+            "打开冲突文件并核对标记代表的版本；普通 merge 的 HEAD 是当前分支，rebase 的 HEAD 是新基线。",
             "删掉这三行标记，留下正确的最终代码并保存",
             "git add -- <已修复的文件>   （告诉 Git 这个文件解决了）",
             "git merge --continue   （变基中则用 git rebase --continue）",
@@ -1269,9 +1272,20 @@ def _lab_progress_save(completed):
         pass
 
 
+def _lab_env():
+    # Do not inherit user's global aliases, hooks, credential helpers, or
+    # repository/transport override variables. This is an accidental-misuse
+    # prevention layer, not an OS isolation boundary against arbitrary code.
+    env = {k:v for k,v in os.environ.items() if not k.upper().startswith("GIT_")}
+    env.update(GIT_CONFIG_NOSYSTEM="1",GIT_CONFIG_GLOBAL=os.devnull,
+               GIT_ALLOW_PROTOCOL="file",GIT_TERMINAL_PROMPT="0",GIT_EDITOR="true",
+               GIT_CONFIG_COUNT="1",GIT_CONFIG_KEY_0="commit.gpgSign",GIT_CONFIG_VALUE_0="false",
+               LC_ALL="C")
+    return env
+
+
 def _lab_git(exe, cwd, *args, check=True, author=None):
-    env = os.environ.copy()
-    env.setdefault("GIT_TERMINAL_PROMPT", "0")
+    env = _lab_env()
     if author:
         name, email = author
         env["GIT_AUTHOR_NAME"] = name
@@ -1313,6 +1327,7 @@ def _has_conflict_markers(path):
 
 def _lab_create_sandbox(exe, base_dir, level_id):
     base = Path(base_dir)
+    (base / ".githelp-lab").touch()
     remote = base / "remote.git"
     work = base / "sandbox"
     teammate = base / "teammate"
@@ -1381,6 +1396,67 @@ def _lab_create_sandbox(exe, base_dir, level_id):
         (work / "keep.txt").write_text("good file ready to stay staged\n", encoding="utf8")
         _lab_git(exe, work, "add", "keep.txt")
 
+
+    elif level_id in {"rebase","cherry-pick","revert","reflog","bisect","tag","worktree","submodule","ignore","bare","file-url","multi-remote","bundle"}:
+        def git(*args, cwd=work, check=True):
+            return _lab_git(exe,cwd,*args,check=check)
+        def commit(path, content, message, cwd=work):
+            target=cwd/path
+            target.parent.mkdir(parents=True,exist_ok=True)
+            target.write_text(content,encoding="utf8")
+            git("add",path,cwd=cwd)
+            _lab_git(exe,cwd,"commit","-m",message,author=learner)
+            return _lab_oid(exe,cwd)
+        if level_id == "rebase":
+            git("switch","-c","feat/rebase")
+            commit("README.md","# Demo Project\n\nStatus: feature-local\n","feat: local version")
+            commit("feature.txt","local feature\n","feat: local file")
+            git("clone",str(remote),str(teammate),cwd=base)
+            commit("README.md","# Demo Project\n\nStatus: teammate-main\n","docs: remote version",cwd=teammate)
+            git("push","origin","main",cwd=teammate)
+            meta["remote_tip"]=_lab_oid(exe,teammate)
+        elif level_id == "cherry-pick":
+            git("switch","-c","fix/source")
+            meta["fix"]=commit("fix.txt","the selected fix\n","fix: selected patch")
+            git("switch","main")
+            meta["main_tip"]=commit("local.txt","main-specific work\n","feat: main-specific work")
+        elif level_id == "revert":
+            meta["bad"]=commit("bad.txt","regression\n","oops: published regression")
+            git("push","origin","main")
+        elif level_id == "reflog":
+            git("switch","-c","feat/lost")
+            meta["lost"]=commit("lost.txt","recover this\n","feat: unpublished changes")
+            git("switch","main")
+            git("branch","-D","feat/lost")
+        elif level_id == "bisect":
+            commit("demo.txt","PASS\n","test: known good")
+            git("tag","good-start")
+            commit("refactor.txt","still working\n","refactor: remains good")
+            meta["bad"]=commit("demo.txt","FAIL\n","change: introduces regression")
+            commit("after.txt","later edit\n","docs: unrelated later edit")
+            git("tag","bad-end")
+        elif level_id == "submodule":
+            dependency=base/"dependency.git"
+            git("init","--bare","-b","main",str(dependency),cwd=base)
+            git("clone",str(dependency),str(teammate),cwd=base)
+            meta["dependency_tip"]=commit("vision.txt","independent plugin\n","feat: plugin",cwd=teammate)
+            git("push","-u","origin","main",cwd=teammate)
+        elif level_id == "ignore":
+            (work/"build").mkdir()
+            (work/"build"/"output.bin").write_bytes(b"synthetic generated output")
+            (work/"debug.log").write_text("synthetic log\n",encoding="utf8")
+            (work/".gitignore").write_text("# Add build/ and *.log below\n",encoding="utf8")
+        elif level_id == "file-url":
+            git("remote","set-url","origin",remote.resolve().as_uri())
+            meta["local_tip"]=commit("file-transfer.txt","file transport\n","feat: file protocol")
+        elif level_id == "multi-remote":
+            upstream=base/"upstream.git"
+            git("init","--bare","-b","main",str(upstream),cwd=base)
+            git("push",str(upstream),"main")
+            git("clone",str(upstream),str(teammate),cwd=base)
+            meta["upstream_tip"]=commit("upstream.txt","upstream changes\n","feat: upstream update",cwd=teammate)
+            git("push","origin","main",cwd=teammate)
+
     return work, meta
 
 
@@ -1439,6 +1515,55 @@ def _check_lab_goal(level_id, exe, work, meta):
             and (work / "wrong.txt").is_file()
             and ("wrong.txt" not in state["staged"])
         )
+    if level_id == "rebase":
+        return (state["branch"]=="feat/rebase" and not state["conflicts"] and not state["in_progress"]
+                and not state["pending"] and not state["staged"] and (work/"feature.txt").is_file()
+                and _lab_git(exe,work,"merge-base","--is-ancestor",meta["remote_tip"],"HEAD",check=False).returncode==0)
+    if level_id == "cherry-pick":
+        return (state["branch"]=="main" and not state["pending"] and not state["staged"]
+                and (work/"fix.txt").is_file() and (work/"local.txt").is_file()
+                and _lab_git(exe,work,"merge-base","--is-ancestor",meta["main_tip"],"HEAD",check=False).returncode==0)
+    if level_id == "revert":
+        return (not (work/"bad.txt").exists() and not state["pending"] and not state["staged"] and
+                _lab_oid(exe,work,"HEAD")!=meta["bad"] and
+                _lab_git(exe,work,"merge-base","--is-ancestor",meta["bad"],"HEAD",check=False).returncode==0 and
+                _lab_oid(exe,work.parent/"remote.git","refs/heads/main")==_lab_oid(exe,work))
+    if level_id == "reflog":
+        return _lab_oid(exe,work,"refs/heads/recovered")==meta["lost"]
+    if level_id == "bisect":
+        result=_lab_git(exe,work,"bisect","log",check=False)
+        return result.returncode==0 and any(("# first "+word+" commit: ["+meta["bad"]+"]") in result.stdout.decode("utf8","replace") for word in ("bad","'bad'"))
+    if level_id == "tag":
+        local=_lab_oid(exe,work,"refs/tags/v1.0.0")
+        return bool(local and _lab_git(exe,work,"cat-file","-t","v1.0.0",check=False).stdout.strip()==b"tag"
+                    and _lab_oid(exe,work.parent/"remote.git","refs/tags/v1.0.0")==local)
+    if level_id == "worktree":
+        sibling=work.parent/"release-worktree"
+        return (state["branch"]=="main" and sibling.is_dir() and _lab_oid(exe,sibling,"HEAD")==meta["remote_tip"]
+                and _lab_git(exe,sibling,"branch","--show-current",check=False).stdout.strip()==b"release/test")
+    if level_id == "submodule":
+        item=_lab_git(exe,work,"ls-tree","HEAD","deps/vision",check=False).stdout.decode("utf8","replace")
+        return (item.startswith("160000 commit "+meta["dependency_tip"]) and
+                _lab_git(exe,work,"cat-file","-e","HEAD:.gitmodules",check=False).returncode==0)
+    if level_id == "ignore":
+        return (not state["pending"] and not state["staged"] and _lab_commit_count(exe,work)>meta["initial_commits"]
+                and _lab_git(exe,work,"check-ignore","build/output.bin",check=False).returncode==0
+                and _lab_git(exe,work,"check-ignore","debug.log",check=False).returncode==0)
+    if level_id == "bare":
+        archive=work.parent/"archive.git"
+        return (archive.is_dir() and _lab_git(exe,archive,"rev-parse","--is-bare-repository",check=False).stdout.strip()==b"true"
+                and _lab_oid(exe,archive,"refs/heads/main")==_lab_oid(exe,work))
+    if level_id == "file-url":
+        return (_lab_git(exe,work,"remote","get-url","origin",check=False).stdout.startswith(b"file://")
+                and _lab_oid(exe,work.parent/"remote.git","refs/heads/main")==meta["local_tip"])
+    if level_id == "multi-remote":
+        return (state["branch"]=="main" and _lab_oid(exe,work,"HEAD")==meta["upstream_tip"]
+                and _lab_oid(exe,work.parent/"remote.git","refs/heads/main")==meta["upstream_tip"])
+    if level_id == "bundle":
+        restored=work.parent/"restored"
+        return (restored.is_dir() and _lab_git(exe,work,"bundle","verify","../backup.bundle",check=False).returncode==0
+                and _lab_oid(exe,restored,"HEAD")==_lab_oid(exe,work))
+
     return False
 
 
@@ -1516,9 +1641,9 @@ LAB_LEVELS = [
                 ('git stash push -u -m "说明"', "-u 把新文件（未跟踪）也一起收进去；-m 写清这是哪批改动，方便之后在 list 里认出来"),
                 ("git status", "确认工作区已经干净"),
                 ("git stash list", "看到刚收起的那条记录"),
-                ("git stash pop", "（之后想继续时）原样取回改动；若和最新代码冲突会停下来提示你"),
+                ("git stash apply", "取回改动并保留 stash 备份，核对后再手动 drop"),
             ],
-            "rescue": "pop 之后又反悔了？改动已经回到工作区，用 git restore -- <文件> 丢弃即可；只要还没 pop，stash 里的内容一直都在，随时可取。",
+            "rescue": "优先 apply 而不是 pop：检查恢复效果并完成提交后，再决定是否 drop。不要用 restore 丢弃尚未备份的工作。",
         },
     },
     {
@@ -1630,6 +1755,71 @@ LAB_LEVELS = [
 ]
 
 
+def _new_level(id_,title,desc,goal,commands,why,concepts,rescue,group,edit_file=None):
+    level={"id":id_,"title":title,"desc":desc,"goal":goal,"hints":[c for c,_ in commands],
+           "commands":[c for c,_ in commands if c.startswith("git ")],"group":group,
+           "lesson":{"why":why,"concepts":concepts,"breakdown":commands,"rescue":rescue}}
+    if edit_file: level["edit_file"]=edit_file
+    return level
+
+
+LAB_LEVELS.extend([
+    _new_level("rebase","变基与冲突恢复","把未发布的功能提交移到最新主线。","解决冲突后完成变基，保留功能内容和远端历史。",[
+      ("git fetch origin","更新远端跟踪引用"),("git rebase origin/main","将当前未发布提交依次重放到远端 main"),("git status","检查冲突与变基状态"),("e","编辑 README.md，保留双方有用内容"),("git add -- README.md","确认已解决"),("git rebase --continue","完成重放"),("git log --oneline --graph --all","检查历史")],
+      "在个人功能分支提交后队友更新了主线，通常可在发布前整理历史。",
+      ["rebase 会生成新的提交 ID；只对未共享的个人历史使用。","冲突中的 HEAD/ours 是新的基线，theirs 是被重放的提交，不要按作者名盲选。"],
+      "不确定就 git rebase --abort，先比较并备份；不要对共享 main 强推。","进阶"),
+    _new_level("cherry-pick","跨分支移植指定提交","只把 fix/source 的修复带到 main。","在 main 保留原有文件，并新增 fix.txt。",[
+      ("git log --oneline --all","找到修复提交及目标分支"),("git cherry-pick fix/source","把修复提交的差异应用到当前分支"),("git status","确认干净"),("git log --oneline --graph --all","检查两条分支")],
+      "例如 HALCON 与 OCV 分支共用小修复，不必合并整条分支。",
+      ["cherry-pick 只应用指定提交，不包含其所有祖先。","有依赖时先核对差异和测试。"],"冲突时 git cherry-pick --abort 或按提示修复后 --continue。","进阶"),
+    _new_level("revert","撤销已经推送的错误提交","用反向提交修复共享历史。","回滚 bad.txt，并把反向提交推到离线服务器。",[
+      ("git log --oneline -n 3","确认错误是最新提交"),("git revert --no-edit HEAD","生成反向的新提交，不擦除历史"),("git status","核对"),("git push","推送修复")],
+      "已经发布的提交可能被队友引用，重写它会破坏协作。",
+      ["revert 保留原提交和反向记录。","合并提交的 revert 需要确认主线父提交，不能随意猜 -m。"],"冲突可 git revert --abort，检查上下文再执行。","进阶"),
+    _new_level("reflog","恢复误删的分支","从 HEAD 移动记录找回丢失的提交。","创建 recovered 分支，指向练习中丢失的提交。",[
+      ("git reflog","定位刚刚离开的提交（HEAD@{1}）"),('git branch recovered "HEAD@{1}"',"只创建救援分支，不移动当前 main"),("git log --oneline recovered","确认内容")],
+      "误删分支或回退后，只要提交对象尚存在，就可能从本机引用日志找回。",
+      ["reflog 是本地记录，不一定存在于远端，也会过期。","先创建救援引用再进行其他修复。"],"先停止 gc 和清理；不要反复 reset，核对哈希后创建救援分支。","进阶"),
+    _new_level("bisect","二分定位回归提交","根据可复现的 PASS/FAIL 找到首次失败。","用 bisect 判定真正的首个坏提交，完成后再 reset。",[
+      ("git bisect start","开启二分定位"),("git bisect bad bad-end","已知坏版本"),("git bisect good good-start","已知好版本"),("git show HEAD:demo.txt","读取本轮检测结果：PASS 对应 good，FAIL 对应 bad"),("git bisect good","仅当结果 PASS 时执行"),("git bisect bad","仅当结果 FAIL 时执行"),("git bisect log","重复检测直到报告 first bad commit")],
+      "不知道哪次提交破坏了功能时，不必逐个回退。",
+      ["每次检测必须使用同一验收条件；不可复现时可跳过，但可能扩大候选范围。","定位提交不等于根因分析，找到后还要查差异。"],"完成或中止后 git bisect reset 回到原分支。","进阶"),
+    _new_level("tag","标签与版本发布","给当前提交建立带说明的版本标签。","在本机和离线服务器都有 v1.0.0 注释标签。",[
+      ('git tag -a v1.0.0 -m "Release v1.0.0"',"建立注释标签"),("git show v1.0.0","核对版本"),("git push origin v1.0.0","只推送指定标签"),("git ls-remote --tags origin","检查远端")],
+      "版本标签把发布物绑定到确切提交，便于回滚和查证。",
+      ["Tag 与 GitHub Release 不同：前者是 Git 引用，后者是托管平台对象。","正式版本应附构建产物哈希及测试记录。"],"发现发布问题用新标签和新版本，不要覆盖已被使用的正式标签。","项目管理"),
+    _new_level("worktree","同时开发多个版本","同一仓库并存 main 和 release/test 工作目录。","创建独立工作树且 main 保持原位。",[
+      ("git worktree add -b release/test ../release-worktree","共享对象库、新建分支及独立工作目录"),("git worktree list","检查路径与分支"),("git status","当前 main 仍独立")],
+      "多版本编译时反复切换容易覆盖构建状态；worktree 可分开目录。",
+      ["不同工作树共享 Git 历史，但各自的 HEAD、暂存区与文件独立。","不要在两个工作树同时检出同一分支。"],"练习完成后可 git worktree remove ../release-worktree；先确认该目录无未保存工作。","项目管理"),
+    _new_level("submodule","子模块与固定依赖版本","在主项目中记录独立依赖仓库及确切提交。","提交 .gitmodules 和 deps/vision 的 gitlink。",[
+      ("git submodule add ../dependency.git deps/vision","仅从隔离的本地依赖源克隆"),("git submodule status","核对记录的提交"),("git add .gitmodules deps/vision","暂存配置和引用"),('git commit -m "Bind dependency"',"提交宿主的依赖版本"),("git ls-tree HEAD deps/vision","确认 160000 gitlink")],
+      "独立插件不应复制源码进宿主；子模块是固定依赖的一种方法。",
+      ["主仓库记录的是依赖的提交，不是全部文件。","真实克隆需 git clone --recurse-submodules 或 git submodule update --init --recursive。"],"更换依赖地址时先检查 .gitmodules，再 submodule sync；不要全局允许不可信 file 传输。","项目管理"),
+    _new_level("ignore","构建产物与忽略规则","让 build/ 与 *.log 不进入提交，源码仍可追踪。","编辑 .gitignore 并提交，验证两个产物都被忽略。",[
+      ("e","编辑 .gitignore，分别加入 build/ 和 *.log"),("git check-ignore build/output.bin","检查目录规则"),("git check-ignore debug.log","检查文件规则"),("git status --short","核对剩余文件"),("git add .gitignore","暂存"),('git commit -m "Ignore generated artifacts"',"提交规则")],
+      "SDK、编译输出、设备图片和密钥不应无意进入源码历史。",
+      ["gitignore 不会自动停止跟踪已提交文件，也不会清除历史。","LFS 是大文件指针和独立对象存储，不是保密工具。"],"提交前检查 git diff --staged；已泄漏密钥先吊销再评估历史清理。","项目管理",edit_file=".gitignore"),
+    _new_level("bare","本地裸仓库服务器","在另一目录创建可接收 push 的裸仓库。","创建 archive.git，并将 main 推送进去。",[
+      ("git init --bare -b main ../archive.git","裸仓库没有普通工作区"),("git remote add archive ../archive.git","添加本地远端名"),("git push archive main","推送对象与分支"),("git ls-remote archive","核对服务端引用")],
+      "远端不等于互联网。一台电脑即可演练开发目录与仓库服务器。",
+      ["工作仓库有项目文件；裸仓库保存 Git 对象及引用。","不要直接把正常工作目录作为共享推送服务器。"],"远端地址错了先 git remote -v；不要删掉本地开发仓库。","仓库与服务器"),
+    _new_level("file-url","File URL 与本机远端","观察 file:// 访问与普通文件路径的区别。","经已经配置的 file:// origin 推送本地提交。",[
+      ("git remote -v","确认 origin 是 file:// URI"),("git status","检查领先状态"),("git push","经 Git 的 file 传输推送"),("git ls-remote origin","核对存储端")],
+      "file:// 是 Git 传输方式，不是 HTTP 服务器，也不需要互联网。",
+      ["Windows 文件 URI 例如 file:///D:/repos/app.git；本例由程序生成正确 URI。","共享文件系统依赖权限及可靠锁，团队更推荐 SSH/HTTPS。"],"路径有空格应加引号；使用 file:// 不代表能安全访问任意外部目录。","仓库与服务器"),
+    _new_level("multi-remote","多个远端与双向协作","从隔离 upstream 获取更新，推送自己的 origin。","main 包含 upstream 新文件且 origin 也同步。",[
+      ("git remote add upstream ../upstream.git","添加第二个本地远端"),("git remote -v","核对两个地址"),("git fetch upstream","只更新上游跟踪引用"),("git merge --ff-only upstream/main","仅快进同步"),("git push origin main","只推送到自己的远端"),("git ls-remote origin","核对")],
+      "项目可以同时对接自己的服务器和上游项目，不必把两者混为一个 origin。",
+      ["origin/upstream 只是本地别名，不是特殊协议。","不同远端权限、推送目标和分支保护要单独核对。"],"push 前先确认目标；禁止自动镜像到未经授权的远端。","仓库与服务器"),
+    _new_level("bundle","完全离线迁移与恢复","生成 bundle 并在新目录验证可恢复。","创建备份文件，通过校验并从中克隆相同 HEAD。",[
+      ("git bundle create ../backup.bundle --all","封装 refs 和可达 Git 历史"),("git bundle verify ../backup.bundle","核验 bundle"),("git clone ../backup.bundle ../restored","离线恢复到新工作目录")],
+      "开发机不能联网时可以通过受控介质迁移历史。",
+      ["bundle 不包含未提交/未跟踪文件、独立 LFS 对象或工作目录外 SDK。","备份必须通过实际恢复验证。"],"传输前检查权限与内容，不能把私有仓库随意复制出去。","仓库与服务器"),
+])
+
+
 def _pick_editor():
     nvim = which_tool("nvim")
     if nvim:
@@ -1642,9 +1832,9 @@ def _pick_editor():
     return [which_tool("vi") or "vi"]
 
 
-def _open_conflict_file(work, state):
+def _open_conflict_file(work, state, target=None):
     conflicts = state["conflicts"] if state else []
-    target = conflicts[0] if conflicts else "README.md"
+    target = target or (conflicts[0] if conflicts else "README.md")
     full = os.path.realpath(work / target)
     root = os.path.realpath(work)
     if not (full == root or full.startswith(root + os.sep)):
@@ -1655,7 +1845,8 @@ def _open_conflict_file(work, state):
         return
     editor = _pick_editor()
     print(f"\n{_dim('正在打开沙盒文件：')}{_cyan(target)} {_dim('（改完保存并关闭编辑器即可回来）')}")
-    print(_dim("提示：删除 <<<<<<<、=======、>>>>>>> 三行，保留正确内容，例如：Status: ready-together"))
+    if conflicts:
+        print(_dim("提示：删除 <<<<<<<、=======、>>>>>>> 标记，保留正确内容并保存。"))
     try:
         subprocess.run([*editor, full], cwd=work, check=False)
     except OSError as exc:
@@ -1704,7 +1895,12 @@ def _select_lab_level(completed):
         clear_screen()
         print(_box_top(_cyan_b("githelp lab") + _dim(f" · 离线实战训练营（{len(LAB_LEVELS)} 关）"), width))
         print(_box_row(_dim(f"每关都会创建独立的本地临时仓库 + 离线远端，退出自动清理 · 已通关 {len(completed)}/{len(LAB_LEVELS)}"), width))
+        last_group = None
         for i, lv in enumerate(LAB_LEVELS, 1):
+            group = lv.get("group", "基础")
+            if group != last_group:
+                print(_box_row(_cyan_b(group), width))
+                last_group = group
             mark = _green("✓") if lv["id"] in completed else _dim("·")
             print(_box_row(f"  {mark} {_cyan_b(f'[{i}]')} {_bold(lv['title'])}", width))
             print(_box_row(f"        {_dim(clip_text(lv['desc'], width - 12))}", width))
@@ -1730,6 +1926,56 @@ def _select_lab_level(completed):
             if 0 <= idx < len(LAB_LEVELS):
                 return idx
         print(f"请输入 1–{len(LAB_LEVELS)}、x 或 q。")
+
+
+
+def _lab_tokens(line):
+    lexer = shlex.shlex(line, posix=True, punctuation_chars=";&|<>")
+    lexer.whitespace_split=True
+    lexer.commenters=""
+    lexer.escape=""
+    return list(lexer)
+
+
+def lab_command_allowed(level,args):
+    # Only commands explicitly taught by this lesson or bounded common
+    # sandbox-local inspection/editing commands are admitted. Never allow gh,
+    # arbitrary remote paths, global config, git -C, external helpers or shell.
+    if not args or args[0]!="git" or len(args)<2 or any(re.fullmatch(r"[;&|<>]+", a) for a in args):
+        return False
+    exact = ["git status","git status --short","git diff","git diff --staged",
+             "git diff --cached","git log","git log --oneline","git log --oneline -n 3",
+             "git log --oneline --graph --all","git branch","git branch -vv",
+             "git remote -v","git stash list","git stash apply","git stash pop",
+             "git add -A","git add .","git commit --no-edit",
+             "git merge --continue","git merge --abort",
+             "git rebase --continue","git rebase --abort","git cherry-pick --continue",
+             "git cherry-pick --abort","git revert --abort","git revert --continue",
+             "git bisect reset","git fetch","git push","git pull --ff-only",
+             "git pull --no-rebase","git reflog"]
+    exact += [h.split("（",1)[0].strip() for h in level.get("hints",[]) if h.startswith("git ")]
+    if args in [_lab_tokens(x) for x in exact]:
+        return True
+    if len(args)==4 and args[1:3]==["commit","-m"]:
+        return True
+    if len(args)==6 and args[1:5]==["stash","push","-u","-m"]:
+        return True
+    if len(args)==4 and args[1:3]==["switch","-c"] and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*(?:/[A-Za-z0-9][A-Za-z0-9_-]*)*",args[3]):
+        return True
+    if args[1]=="add":
+        paths=args[2:] if args[2:3]!=["--"] else args[3:]
+        # Current lesson files only, relative paths; no Git magic pathspecs.
+        return bool(paths and all(re.fullmatch(r"[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)*",p)
+                    and not any(c in (".","..",".git") for c in p.split("/")) and not p.startswith("-") for p in paths))
+    return False
+
+
+def run_lab_line(line,level,exe,work):
+    args=_lab_tokens(line)
+    if not lab_command_allowed(level,args):
+        print("此离线练习只允许本关推荐命令和基本仓库内操作；真实远端/gh/外部路径请在退出训练营后操作。")
+        return False
+    return run_args(args,exe,confirm_danger=True,show_next=True,cwd=work,env=_lab_env())
 
 
 def run_lab(start_index=None):
@@ -1769,7 +2015,7 @@ def run_lab(start_index=None):
                         print(f"\n{_green('✓ 恭喜，本关通关！')} {_dim('按 n 进入下一关，r 重练，q 退出训练营。')}")
                     else:
                         _print_lab_hints(level)
-                    extra = f"  {_bold('e')} {_dim('编辑冲突')}" if (level["id"] == "conflict" or (state and state["conflicts"])) else ""
+                    extra = f"  {_bold('e')} {_dim('编辑练习文件')}" if (level["id"] == "conflict" or level.get("edit_file") or (state and state["conflicts"])) else ""
                     print(
                         f"\n  {_bold('l')} {_dim('讲解')}   {_bold('h')} {_dim('提示')}   "
                         f"{_bold('s')} {_dim('刷新')}   {_bold('r')} {_dim('重置')}   "
@@ -1807,11 +2053,11 @@ def run_lab(start_index=None):
                     clear_screen()
                     _print_lab_hints(level)
                 elif low == "e":
-                    _open_conflict_file(work, state)
+                    _open_conflict_file(work, state, level.get("edit_file"))
                 else:
                     clear_screen()
                     try:
-                        run_line(cmd, ask_confirm=False, confirm_danger=True, show_next=True, cwd=work)
+                        run_lab_line(cmd, level, exe, work)
                     except (ValueError, OSError) as exc:
                         print("请检查引号、文件路径和程序权限。", exc)
                     except KeyboardInterrupt:
@@ -1844,7 +2090,7 @@ def run_lab(start_index=None):
                 index += 1
             else:
                 clear_screen()
-                print(f"{_green(f'✓ 全部 {len(LAB_LEVELS)} 关练习完成！')} {_dim('你已走完日常提交→分支→储藏→拉取→分叉→冲突→安全撤销完整闭环。')}")
+                print(f"{_green(f'✓ 已到最后一关（已通关 {len(completed)}/{len(LAB_LEVELS)}）！')} {_dim('可返回关卡列表补齐未通过的课程。')}")
                 raw = _prompt_line(_dim("按回车返回关卡列表，q 退出："))
                 if raw is None or raw.strip().lower() in ("q", "exit"):
                     return
@@ -1856,6 +2102,46 @@ def clear_screen():
         return
     sys.stdout.write("\x1b[2J\x1b[H")
     sys.stdout.flush()
+
+
+
+def course_path():
+    here=Path(__file__).resolve().parent
+    for p in (here/"docs"/"GIT_COURSE.md",here.parent/"docs"/"GIT_COURSE.md"):
+        if p.is_file():
+            return p
+    return None
+
+
+def run_course(start=None):
+    path=course_path()
+    if path is None:
+        print("找不到 GIT_COURSE.md，请重新部署最新配置。")
+        return
+    chapters=[x for x in re.split(r"(?=^## )",path.read_text(encoding="utf8"),flags=re.M) if x.startswith("## ")]
+    if start is not None:
+        if 1<=start<=len(chapters):
+            print(chapters[start-1].strip())
+        else:
+            print("章节编号无效。")
+        return
+    while True:
+        print("\nGit 完整课程 · 只读讲义（不会执行命令）")
+        for i,chapter in enumerate(chapters,1):
+            print(f"  [{i}] {chapter.splitlines()[0][3:]}")
+        raw=_prompt_line("选择章节，a 查看全篇，q 退出：")
+        if raw is None or raw.lower() in ("q","exit"):
+            return
+        if raw.lower()=="a":
+            print(path.read_text(encoding="utf8"))
+        elif raw.isdigit() and 1<=int(raw)<=len(chapters):
+            print(chapters[int(raw)-1].strip())
+        else:
+            print("请输入有效章节编号。")
+            continue
+        wait=_prompt_line("回车返回目录，q 退出：")
+        if wait is None or wait.lower() in ("q","exit"):
+            return
 
 
 def interactive_loop():
@@ -1880,6 +2166,7 @@ def interactive_loop():
             print(
                 f"  {_bold('s')} {_dim('刷新')}   "
                 f"{_bold('t')} {_dim('实战练习')}   "
+                f"{_bold('k')} {_dim('完整教程')}   "
                 f"{_bold('c')} {_dim('协作流程')}   "
                 f"{_bold('d')} {_dim('报错诊断')}   "
                 f"{_bold('q')} {_dim('退出')}   "
@@ -1902,6 +2189,9 @@ def interactive_loop():
             continue
         if low == "t":
             run_lab()
+            continue
+        if low == "k":
+            run_course()
             continue
         if low == "c":
             clear_screen()
@@ -1967,6 +2257,10 @@ def main():
         return
     if len(sys.argv) == 2 and sys.argv[1] == "--diagnose":
         diagnose_interactive()
+        return
+    if len(sys.argv) >= 2 and sys.argv[1] == "--course":
+        chapter=int(sys.argv[2]) if len(sys.argv)==3 and sys.argv[2].isdigit() else None
+        run_course(chapter)
         return
     if len(sys.argv) >= 2 and sys.argv[1] == "--lab":
         start = None

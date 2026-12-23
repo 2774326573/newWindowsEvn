@@ -379,13 +379,65 @@ class LabTests(unittest.TestCase):
                         helper._lab_git(exe, work, "restore", "--staged", "--", "wrong.txt")
                         self.assertTrue((work / "wrong.txt").is_file())
 
+                    elif lid == "rebase":
+                        helper._lab_git(exe,work,"fetch","origin")
+                        self.assertNotEqual(helper._lab_git(exe,work,"rebase","origin/main",check=False).returncode,0)
+                        (work/"README.md").write_text("# Demo Project\n\nStatus: ready-together\n",encoding="utf8")
+                        helper._lab_git(exe,work,"add","--","README.md")
+                        helper._lab_git(exe,work,"rebase","--continue")
+                    elif lid == "cherry-pick":
+                        helper._lab_git(exe,work,"cherry-pick","fix/source")
+                    elif lid == "revert":
+                        helper._lab_git(exe,work,"revert","--no-edit","HEAD")
+                        helper._lab_git(exe,work,"push")
+                    elif lid == "reflog":
+                        helper._lab_git(exe,work,"branch","recovered","HEAD@{1}")
+                    elif lid == "bisect":
+                        helper._lab_git(exe,work,"bisect","start")
+                        helper._lab_git(exe,work,"bisect","bad","bad-end")
+                        helper._lab_git(exe,work,"bisect","good","good-start")
+                        for _ in range(8):
+                            if helper._check_lab_goal(lid,exe,work,meta):
+                                break
+                            result=helper._lab_git(exe,work,"show","HEAD:demo.txt").stdout.strip()
+                            helper._lab_git(exe,work,"bisect","good" if result==b"PASS" else "bad")
+                    elif lid == "tag":
+                        helper._lab_git(exe,work,"tag","-a","v1.0.0","-m","Release")
+                        helper._lab_git(exe,work,"push","origin","v1.0.0")
+                    elif lid == "worktree":
+                        helper._lab_git(exe,work,"worktree","add","-b","release/test","../release-worktree")
+                    elif lid == "submodule":
+                        helper._lab_git(exe,work,"submodule","add","../dependency.git","deps/vision")
+                        helper._lab_git(exe,work,"add",".gitmodules","deps/vision")
+                        helper._lab_git(exe,work,"commit","-m","Bind dependency")
+                    elif lid == "ignore":
+                        (work/".gitignore").write_text("build/\n*.log\n",encoding="utf8")
+                        helper._lab_git(exe,work,"add",".gitignore")
+                        helper._lab_git(exe,work,"commit","-m","Ignore artifacts")
+                    elif lid == "bare":
+                        helper._lab_git(exe,work,"init","--bare","-b","main","../archive.git")
+                        helper._lab_git(exe,work,"remote","add","archive","../archive.git")
+                        helper._lab_git(exe,work,"push","archive","main")
+                    elif lid == "file-url":
+                        helper._lab_git(exe,work,"push")
+                    elif lid == "multi-remote":
+                        helper._lab_git(exe,work,"remote","add","upstream","../upstream.git")
+                        helper._lab_git(exe,work,"fetch","upstream")
+                        helper._lab_git(exe,work,"merge","--ff-only","upstream/main")
+                        helper._lab_git(exe,work,"push","origin","main")
+                    elif lid == "bundle":
+                        helper._lab_git(exe,work,"bundle","create","../backup.bundle","--all")
+                        helper._lab_git(exe,work,"clone","../backup.bundle","../restored")
+                    else:
+                        self.fail("Unknown lab "+lid)
+
                     self.assertTrue(helper._check_lab_goal(lid, exe, work, meta))
                 finally:
                     helper._safe_rmtree(base)
                 self.assertFalse(Path(base).exists())
 
     def test_lessons_and_troubleshoot_metadata(self):
-        self.assertEqual(len(helper.LAB_LEVELS), 7)
+        self.assertEqual(len(helper.LAB_LEVELS), 20)
         level_ids = {lv["id"] for lv in helper.LAB_LEVELS}
         for lv in helper.LAB_LEVELS:
             lesson = lv.get("lesson")
@@ -404,6 +456,29 @@ class LabTests(unittest.TestCase):
         for topic in helper.TROUBLESHOOT_TOPICS:
             if topic["lab_id"] is not None:
                 self.assertIn(topic["lab_id"], level_ids)
+
+    def test_lab_sandbox_command_boundary(self):
+        level=helper.LAB_LEVELS[0]
+        for command in ('gh repo create demo','git -C ../outside status','git config --global user.name nope','git remote add origin https://example.invalid/demo.git','git push https://example.invalid/demo.git main','git clone ../outside.git ../external','git add ../external','git -c alias.x=!echo x','git add .git/config'):
+            self.assertFalse(helper.lab_command_allowed(level,helper._lab_tokens(command)), command)
+        for lv in helper.LAB_LEVELS:
+            for hint in lv.get("hints",[]):
+                if hint.startswith("git "):
+                    self.assertTrue(helper.lab_command_allowed(lv,helper._lab_tokens(hint.split("（",1)[0].strip())), hint)
+        with patch.dict(os.environ,{"GIT_DIR":"outside","GIT_CONFIG_GLOBAL":"outside","GIT_ALLOW_PROTOCOL":"https"}):
+            env=helper._lab_env()
+            self.assertNotIn("GIT_DIR",env)
+            self.assertEqual(env["GIT_CONFIG_GLOBAL"],os.devnull)
+            self.assertEqual(env["GIT_ALLOW_PROTOCOL"],"file")
+
+    def test_course_all_chapters(self):
+        for chapter in range(1,16):
+            with contextlib.redirect_stdout(io.StringIO()) as out:
+                helper.run_course(chapter)
+            self.assertIn(f"## {chapter:02d}",out.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()) as out, patch("builtins.input",side_effect=["5","","q"]):
+            helper.run_course()
+        self.assertIn("局域网 Linux SSH",out.getvalue())
 
     def test_diagnose_interactive_topic_launches_lab(self):
         with patch.object(helper, "clear_screen"), \

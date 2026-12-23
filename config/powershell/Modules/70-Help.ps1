@@ -1,5 +1,17 @@
 ﻿# Help functions follow the system UI language: Chinese for zh*, English otherwise.
 function devhelp {
+    param([string]$Mode = 'quick', [string]$Lesson)
+    if ($Mode -in 'learn','tutorial') {
+        $helper = Join-Path $PSScriptRoot '../devlearn.py'
+        if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/devlearn.py' }
+        if (!(Test-Path $helper)) { Write-Host '缺少 devlearn.py，请重新部署最新配置。'; return }
+        $py = Get-Command python -ErrorAction SilentlyContinue
+        if (!$py) { $py = Get-Command python3 -ErrorAction SilentlyContinue }
+        if (!$py) { Write-Host '找不到 Python。'; return }
+        if ($Lesson) { & $py.Source -I -X utf8 $helper $Lesson }
+        else { & $py.Source -I -X utf8 $helper }
+        return
+    }
     if ((Get-UICulture).Name -match '^zh') {
         $lines = @(
             'PowerShell 7 + Neovim 工作流'
@@ -16,8 +28,9 @@ function devhelp {
             '  lg / croot          Lazygit / 跳到 Git 仓库根目录'
             '  build               自动检测 xmake 或已配置的 CMake'
             '  cmconfig / cmtest   配置 CMake / 跑 CTest'
+            '  devhelp learn       环境引导课程（步进、验证和进度）'
             '  devhelp             显示这份快捷键速查'
-            '  githelp             Git 交互练习 / githelp quick 速查'
+            '  githelp             Git 实战 / githelp course 完整教程'
             '  ghhelp [nvim|pdf]   GitHub 使用手册（Glow 渲染 / nvim / 打开导出版）'
         )
     } else {
@@ -36,8 +49,9 @@ function devhelp {
             '  lg / croot          Lazygit / go to Git repository root'
             '  build               Auto-detect xmake or configured CMake'
             '  cmconfig / cmtest   Configure CMake / run CTest'
+            '  devhelp learn       Guided environment course'
             '  devhelp             Show these shortcuts'
-            '  githelp             Git practice / githelp quick'
+            '  githelp             Git practice / githelp course full tutorial'
             '  ghhelp [nvim|pdf]   GitHub manual (Glow render / nvim / open export)'
         )
     }
@@ -48,7 +62,7 @@ function githelp {
     param([string]$Mode = 'home', [string]$CommandLine)
     $helper = Join-Path $PSScriptRoot '../githelp.py'
     if (!(Test-Path $helper)) { $helper = Join-Path $PSScriptRoot '../../../scripts/githelp.py' }
-    if ($Mode -in 'home','menu','run','status','diagnose','collab','lab') {
+    if ($Mode -in 'home','menu','run','status','diagnose','collab','lab','course') {
         if (!(Test-Path $helper)) {
             Write-Host "找不到 githelp.py：$helper"
             return
@@ -65,6 +79,10 @@ function githelp {
             'status'   { & $py.Source -I -X utf8 $helper --status }
             'diagnose' { & $py.Source -I -X utf8 $helper --diagnose }
             'collab'   { & $py.Source -I -X utf8 $helper --collab }
+            'course' {
+                if ($CommandLine) { & $py.Source -I -X utf8 $helper --course $CommandLine }
+                else { & $py.Source -I -X utf8 $helper --course }
+            }
             'lab' {
                 if ($CommandLine) { & $py.Source -I -X utf8 $helper --lab $CommandLine }
                 else { & $py.Source -I -X utf8 $helper --lab }

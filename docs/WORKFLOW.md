@@ -2,6 +2,10 @@
 
 The terminal is the command launcher; Neovim remains the editor. This setup does **not** replace or overwrite your Neovim Lua configuration.
 
+## Guided course
+
+Run `devhelp learn` for [the 13-lesson beginner path](BEGINNER_GUIDE.md). `devhelp learn check` only checks local tools; `devhelp learn 6` opens the Neovim lesson.
+
 ## Daily usage
 
 1. Open Windows Terminal with the **PowerShell 7** profile.
@@ -51,6 +55,8 @@ PSFzf maps **Ctrl+R** to fuzzy history search and **Ctrl+T** to fuzzy path selec
 - `githelp status` 只读检查当前仓库，上游进度来自本地记录。处理后再次运行检查状态。
 - `githelp diagnose` 读取一行脱敏报错，在本机匹配常见问题并给出处理步骤，不自动捕获上一条命令的输出。
 - `githelp menu` 列出主题。用 `githelp commit` 练习提交，`githelp pr` 练习拉取请求，`githelp actions` 练习排查工作流。示例仅核对写法，不执行命令，输入 `q` 退出。运行 `githelp quick` 查看速查表。
+- `githelp course`：完整 15 章 [Git 开发与服务器教程](GIT_COURSE.md)，文件/SSH/HTTPS/Git 协议、自建服务器、多个远端、进阶及项目管理。
+- `githelp lab`：20 关真实离线 Git 沙盒，按基础/进阶/项目管理/仓库与服务器分组；SSH/HTTPS/daemon 配置只读讲解，不会自动部署。
 - `docs/GITHUB_MANUAL.md`：GitHub 使用手册；`ghhelp` 打开（Glow 渲染，缺省退回 Neovim），`ghhelp pdf/docx/html` 打开 `docs/export/` 导出版（`scripts/Build-Manuals.ps1` 生成）
 
 To customize, edit the **repository copies**, then run `scripts/Install-Config.ps1 -Force` to back up deployed copies and deploy changes. Alternatively edit the deployed copies locally without overwriting them.

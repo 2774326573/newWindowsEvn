@@ -25,6 +25,16 @@ fi
 # Help text follows the shell locale: Chinese for zh*, English otherwise.
 devkit_zh() { case "${LC_ALL:-${LANG:-}}" in zh*) return 0 ;; *) return 1 ;; esac; }
 devhelp() {
+    if [ "${1:-}" = learn ] || [ "${1:-}" = tutorial ]; then
+        shift
+        local helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/devlearn.py" py
+        if [ ! -f "$helper" ]; then echo "缺少 devlearn.py，请重新部署最新配置。" >&2; return 1; fi
+        if command -v python3 >/dev/null 2>&1; then py=python3
+        elif command -v python >/dev/null 2>&1; then py=python
+        else echo "找不到 Python。" >&2; return 1; fi
+        "$py" -I -X utf8 "$helper" "$@"
+        return
+    fi
     if devkit_zh; then
         cat <<'EOF'
 Bash/Zsh + Neovim 工作流
@@ -34,8 +44,9 @@ Bash/Zsh + Neovim 工作流
   z <关键字>           跳到去过的目录（zoxide）
   gs / gd / gl        Git 状态 / 差异 / 简短日志
   catp                语法高亮文本预览
-  githelp             Git 交互练习 / githelp quick 速查
+  githelp             Git 实战 / githelp course 完整教程
   ghhelp [nvim|pdf]   GitHub 使用手册（Glow 渲染 / nvim / 打开导出版）
+  devhelp learn       环境引导课程（步进、验证和进度）
   devhelp             显示这份快捷键速查
 EOF
     else
@@ -47,8 +58,9 @@ Bash/Zsh + Neovim workflow
   z <keyword>         Jump to a visited directory (zoxide)
   gs / gd / gl        Git status / diff / short log
   catp                Syntax-highlighted text preview
-  githelp             Git practice / githelp quick
+  githelp             Git practice / githelp course full tutorial
   ghhelp [nvim|pdf]   GitHub manual (Glow render / nvim / open export)
+  devhelp learn       Guided environment course
   devhelp             Show these shortcuts
 EOF
     fi
@@ -58,7 +70,7 @@ githelp() {
     if devkit_zh; then lang=zh; fi
     helper="${XDG_CONFIG_HOME:-$HOME/.config}/powershell7-dev-kit/githelp.py"
     case "$mode" in
-        home|menu|run|status|diagnose|collab|lab)
+        home|menu|run|status|diagnose|collab|lab|course)
             if [ ! -f "$helper" ]; then
                 echo "找不到 githelp.py：$helper"
                 return 1
@@ -71,6 +83,7 @@ githelp() {
                 status) "$py" -I -X utf8 "$helper" --status ;;
                 diagnose) "$py" -I -X utf8 "$helper" --diagnose ;;
                 collab) "$py" -I -X utf8 "$helper" --collab ;;
+                course) shift; "$py" -I -X utf8 "$helper" --course "$@" ;;
                 lab) shift; "$py" -I -X utf8 "$helper" --lab "$@" ;;
                 run)
                     shift

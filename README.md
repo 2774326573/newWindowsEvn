@@ -38,9 +38,10 @@ duplicate profile blocks. Errors return a nonzero status; existing packages are 
 bulk-upgraded. Review backups if you have custom Yazi bindings.
 
 Reopen your terminal and run `y` (PowerShell 7/Bash/Zsh) or `yazi` (any shell).
+New to the environment? Type `devhelp learn` to start the [guided 13-lesson course](docs/BEGINNER_GUIDE.md), or `devhelp learn check` for a read-only tool inventory. Progress is saved separately; exercises take place in disposable directories.
 Hover to preview, `J/K` to scroll preview pages, `O` for the default application,
 `o` to choose an opener, `devhelp` for shell shortcuts, `githelp` for a menu with repository status, live command guidance and practice
-(`githelp diagnose` for a redacted error line, `githelp menu` for the interactive menu, `githelp quick` for a reference, `githelp lab` for a 7-level offline sandbox training camp with saved progress; destructive commands — including `gh repo delete` and remote branch deletion — always require explicit confirmation), `ghhelp` for the full GitHub manual (help text follows the system UI
+(`githelp diagnose` for a redacted error line, `githelp menu` for the interactive menu, `githelp quick` for a reference, `githelp lab` for a 20-level offline sandbox training camp with saved progress; `githelp course` for the [complete 15-chapter Git development/server course](docs/GIT_COURSE.md), including local/bare repositories, SSH/HTTPS/Git transports and multiple remotes; destructive commands — including `gh repo delete` and remote branch deletion — always require explicit confirmation), `ghhelp` for the full GitHub manual (help text follows the system UI
 language: Chinese for zh*, English otherwise; `ghhelp` renders Markdown with the
 open-source Glow reader — installed automatically — and falls back to Neovim;
 run `scripts/Build-Manuals.ps1` to export PDF/DOCX/HTML copies).

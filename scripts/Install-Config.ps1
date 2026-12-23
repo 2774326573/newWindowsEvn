@@ -25,6 +25,9 @@ function Copy-Safe([string]$Source, [string]$Target) {
 }
 
 Copy-Safe (Join-Path $root 'config\powershell\DevKit.ps1') (Join-Path $cfg 'DevKit.ps1')
+Copy-Safe (Join-Path $root 'scripts\githelp.py') (Join-Path $cfg 'githelp.py')
+Copy-Safe (Join-Path $root 'scripts\devlearn.py') (Join-Path $cfg 'devlearn.py')
+Copy-Safe (Join-Path $root 'docs\GIT_COURSE.md') (Join-Path $cfg 'docs\GIT_COURSE.md')
 $modulesSrc = Join-Path $root 'config\powershell\Modules'
 $modulesDest = Join-Path $cfg 'Modules'
 foreach ($file in (Get-ChildItem -LiteralPath $modulesSrc -Filter '*.ps1' -File | Sort-Object Name)) {
