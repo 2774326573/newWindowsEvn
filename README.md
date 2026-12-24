@@ -1,5 +1,7 @@
 # newWindowsEvn — portable terminal and common-file workflow
 
+![OneWu animated WezTerm background with blue circuit pulses and a gold sweep across the logo](docs/assets/onewu-wezterm.gif)
+
 One installation entry per OS, backed by the same Python standard-library engine.
 Neovim edits code; Yazi browses and previews files; system-associated apps open
 documents for full viewing/editing. Existing Neovim configuration is untouched by default; an explicit opt-in can add the Yazi bridge.
