@@ -1,5 +1,6 @@
 # Common WinGet package IDs: online and offline use the same list.
 Microsoft.WindowsTerminal
+wez.wezterm
 Microsoft.PowerShell
 Git.Git
 JanDeDobbeleer.OhMyPosh

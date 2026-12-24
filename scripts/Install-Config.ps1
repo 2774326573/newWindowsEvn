@@ -39,6 +39,15 @@ else {
 }
 Copy-Safe $themeSource (Join-Path $cfg 'powerlevel10k_rainbow.omp.json')
 
+$weztermSrc = Join-Path $root 'config\wezterm\wezterm.lua'
+if (Test-Path -LiteralPath $weztermSrc -PathType Leaf) {
+    Copy-Safe $weztermSrc (Join-Path $HOME '.wezterm.lua')
+}
+$weztermBg = Join-Path $root 'config\wezterm\background.jpg'
+if (Test-Path -LiteralPath $weztermBg -PathType Leaf) {
+    Copy-Safe $weztermBg (Join-Path $HOME '.config\wezterm\background.jpg')
+}
+
 if (-not $SkipYazi) {
     Write-Warning 'For common-file previews, use the repository install.ps1 entry point.'
     $ycfg = if ($env:YAZI_CONFIG_HOME) { $env:YAZI_CONFIG_HOME } else { Join-Path $env:APPDATA 'yazi\config' }

@@ -84,14 +84,19 @@ def require_yazi_nvim_platform():
 
 
 def deploy_neovim_yazi():
-    """Opt-in only: add a Lazy.nvim spec; never rewrite init.lua or other plugins."""
+    """Opt-in only: add Lazy.nvim specs and docs; never rewrite init.lua or other plugins."""
     require_yazi_nvim_platform()
     source = ROOT / 'config/nvim/lua/plugins/yazi.lua'
     if not source.is_file():
         raise RuntimeError('Neovim Yazi plugin template is missing: ' + str(source))
-    target = nvim_config_dir() / 'lua/plugins/yazi.lua'
+    nvim_root = nvim_config_dir()
+    target = nvim_root / 'lua/plugins/yazi.lua'
     deploy_file(source, target)
-    print('Neovim Yazi plugin spec:', target)
+    for rel in ('lua/plugins/snacks.lua', 'lua/plugins/markdown-tutorial.lua', 'docs/Markdown教程.md'):
+        extra = ROOT / 'config/nvim' / rel
+        if extra.is_file():
+            deploy_file(extra, nvim_root / rel)
+    print('Neovim Yazi/image/Markdown specs:', nvim_root)
 
 
 def refresh_path():
@@ -298,6 +303,12 @@ def deploy(tools, offline=False, with_yazi_nvim=False):
     deploy_file(plugin / 'main.lua', plugin / 'main.lua', lua)
     for name in ('yazi.toml', 'init.lua', 'keymap.toml'):
         deploy_file(ROOT / 'config/yazi' / name, cfg / name)
+    wezterm_src = ROOT / 'config/wezterm/wezterm.lua'
+    if wezterm_src.is_file():
+        deploy_file(wezterm_src, Path.home() / '.wezterm.lua')
+    wezterm_bg = ROOT / 'config/wezterm/background.jpg'
+    if wezterm_bg.is_file():
+        deploy_file(wezterm_bg, Path.home() / '.config/wezterm/background.jpg')
     if SYSTEM == 'Windows':
         os.environ['YAZI_CONFIG_HOME'] = str(cfg)
         run(['pwsh', '-NoProfile', '-File', str(ROOT / 'scripts/Install-Config.ps1'), '-Force', '-SkipYazi'])
@@ -406,7 +417,7 @@ def main():
             raise RuntimeError('Package installation failed; existing configs preserved.\n' + '\n'.join(failures))
         install_yazi(mgr)
         if SYSTEM == 'Windows':
-            for command, package in [('pwsh','Microsoft.PowerShell'), ('wt','Microsoft.WindowsTerminal'),
+            for command, package in [('pwsh','Microsoft.PowerShell'), ('wt','Microsoft.WindowsTerminal'), ('wezterm','wez.wezterm'),
                                       ('lazygit','JesseDuffield.lazygit'), ('xmake','Xmake-io.Xmake'), ('oh-my-posh','JanDeDobbeleer.OhMyPosh'),
                                       ('glow','charmbracelet.glow')]:
                 if not shutil.which(command):

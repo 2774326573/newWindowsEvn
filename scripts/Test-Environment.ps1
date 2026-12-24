@@ -5,6 +5,7 @@ $ErrorActionPreference = 'Stop'
 $checks = @(
     @{ Name='PowerShell 7'; Command='pwsh'; Required=$true },
     @{ Name='Windows Terminal'; Command='wt'; Required=$true },
+    @{ Name='WezTerm (optional)'; Command='wezterm'; Required=$false },
     @{ Name='Git'; Command='git'; Required=$true },
     @{ Name='Neovim'; Command='nvim'; Required=$true },
     @{ Name='Yazi'; Command='yazi'; Required=$true },
