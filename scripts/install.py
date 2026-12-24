@@ -280,6 +280,16 @@ def persist_windows_tool_paths(tools):
             print('Updated user PATH; backup:', backup)
 
 
+def deploy_wezterm(home):
+    source = ROOT / 'config/wezterm'
+    # Install both layers before WezTerm notices the Lua config change.
+    for name in ('background.jpg', 'onewu-motion.png'):
+        if (source / name).is_file():
+            deploy_file(source / name, home / '.config/wezterm' / name)
+    if (source / 'wezterm.lua').is_file():
+        deploy_file(source / 'wezterm.lua', home / '.wezterm.lua')
+
+
 def deploy(tools, offline=False, with_yazi_nvim=False):
     cfg = config_dir()
     for name in ('git', 'smart-enter', 'full-border', 'diff'):
@@ -303,12 +313,7 @@ def deploy(tools, offline=False, with_yazi_nvim=False):
     deploy_file(plugin / 'main.lua', plugin / 'main.lua', lua)
     for name in ('yazi.toml', 'init.lua', 'keymap.toml'):
         deploy_file(ROOT / 'config/yazi' / name, cfg / name)
-    wezterm_src = ROOT / 'config/wezterm/wezterm.lua'
-    if wezterm_src.is_file():
-        deploy_file(wezterm_src, Path.home() / '.wezterm.lua')
-    wezterm_bg = ROOT / 'config/wezterm/background.jpg'
-    if wezterm_bg.is_file():
-        deploy_file(wezterm_bg, Path.home() / '.config/wezterm/background.jpg')
+    deploy_wezterm(Path.home())
     if SYSTEM == 'Windows':
         os.environ['YAZI_CONFIG_HOME'] = str(cfg)
         run(['pwsh', '-NoProfile', '-File', str(ROOT / 'scripts/Install-Config.ps1'), '-Force', '-SkipYazi'])

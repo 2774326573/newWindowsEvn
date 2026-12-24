@@ -20,6 +20,28 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(installer.config_dir('Windows', '/home/test', {'YAZI_CONFIG_HOME':'/override'}), Path('/override'))
 
 
+    def test_wezterm_default_background_and_reinstall(self):
+        with tempfile.TemporaryDirectory() as temp:
+            home = Path(temp)
+            assets = home / '.config/wezterm'
+            source = ROOT / 'config/wezterm'
+            installer.deploy_wezterm(home)
+            config = home / '.wezterm.lua'
+            self.assertEqual(config.read_bytes(), (source / 'wezterm.lua').read_bytes())
+            for name in ('background.jpg', 'onewu-motion.png'):
+                self.assertEqual((assets / name).read_bytes(), (source / name).read_bytes())
+            motion = assets / 'onewu-motion.png'
+            with motion.open('rb') as f:
+                self.assertIn(b'acTL', f.read(128))
+            installer.deploy_wezterm(home)
+            self.assertFalse(list(home.rglob('*.bak.*')))
+            motion.write_bytes(b'custom')
+            installer.deploy_wezterm(home)
+            backups = list(assets.glob('onewu-motion.png.bak.*'))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_bytes(), b'custom')
+            self.assertEqual(motion.read_bytes(), (source / motion.name).read_bytes())
+
     def test_neovim_config_paths_and_overrides(self):
         self.assertEqual(
             installer.nvim_config_dir('Windows', '/home/test', {'LOCALAPPDATA':'C:/Users/test/AppData/Local'}),

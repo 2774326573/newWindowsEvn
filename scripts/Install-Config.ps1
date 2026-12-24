@@ -39,13 +39,16 @@ else {
 }
 Copy-Safe $themeSource (Join-Path $cfg 'powerlevel10k_rainbow.omp.json')
 
-$weztermSrc = Join-Path $root 'config\wezterm\wezterm.lua'
+$weztermDir = Join-Path $root 'config\wezterm'
+foreach ($name in @('background.jpg', 'onewu-motion.png')) {
+    $asset = Join-Path $weztermDir $name
+    if (Test-Path -LiteralPath $asset -PathType Leaf) {
+        Copy-Safe $asset (Join-Path $HOME ".config\wezterm\$name")
+    }
+}
+$weztermSrc = Join-Path $weztermDir 'wezterm.lua'
 if (Test-Path -LiteralPath $weztermSrc -PathType Leaf) {
     Copy-Safe $weztermSrc (Join-Path $HOME '.wezterm.lua')
-}
-$weztermBg = Join-Path $root 'config\wezterm\background.jpg'
-if (Test-Path -LiteralPath $weztermBg -PathType Leaf) {
-    Copy-Safe $weztermBg (Join-Path $HOME '.config\wezterm\background.jpg')
 }
 
 if (-not $SkipYazi) {

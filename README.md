@@ -48,6 +48,20 @@ Use a graphical terminal
 with Yazi image support for PDF/Office/image previews. Font rendering and GUI
 application associations still require an interactive check.
 
+## WezTerm OneWu background
+
+New WezTerm windows start with the animated OneWu background. Press **Alt+B**
+or **Ctrl+Space**, then **B**, to switch between animated and static backgrounds
+in the current window. The same action appears in the **Alt+/** shortcut menu.
+The animation plays while the window has focus.
+
+Windows setup installs WezTerm if missing. On Linux and macOS, install WezTerm
+separately. All platforms deploy `~/.wezterm.lua` and the two layers in
+`~/.config/wezterm/`: `background.jpg` and `onewu-motion.png` (a looping APNG).
+If the animation file is missing, the static image still works. Existing users
+can run `.\install.ps1 -ConfigOnly` or `sh install.sh --config-only` to refresh
+the kit, then open a new WezTerm window.
+
 ## Optional Neovim + Yazi bridge
 
 The default installer keeps your existing Neovim configuration untouched. On Windows 11+, opt in with `install.ps1 -WithYaziNvim`; on an existing installation use `install.ps1 -ConfigOnly -WithYaziNvim`. Linux/macOS can use `python3 scripts/install.py --config-only --with-yazi-nvim`. This deploys a Lazy.nvim spec with backup protection; it does not install another Yazi executable. Then run `:Lazy sync` in Neovim. Shortcuts: `<leader>fy` (current file) and `<leader>fY` (working directory). Windows 10 keeps the existing Yazi CLI workflow but does not enable yazi.nvim. See [Neovim + Yazi guide](docs/NEOVIM-YAZI.md).

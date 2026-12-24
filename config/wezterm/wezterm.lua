@@ -62,6 +62,40 @@ else
   config.win32_system_backdrop = "Acrylic" -- 无背景图时回退到毛玻璃
 end
 
+-- OneWu 动态背景。透明动画层与原图等比例居中，缺少动画时沿用静态原图。
+local motion_path = wezterm.home_dir .. "/.config/wezterm/onewu-motion.png"
+local motion_file = io.open(motion_path, "rb")
+local still_background
+if motion_file then
+  motion_file:close()
+  if config.background and config.background[2] then
+    local base, shade = config.background[1], config.background[2]
+    still_background = { base, shade }
+    config.background = {
+      base,
+      {
+        source = { File = motion_path },
+        width = "Cover", height = "Cover",
+        horizontal_align = "Center", vertical_align = "Middle",
+        hsb = { brightness = 0.48, saturation = 1.05, hue = 1.0 },
+        opacity = 0.92,
+      },
+      shade,
+    }
+  end
+end
+
+local toggle_onewu = wezterm.action_callback(function(win, pane)
+  if not still_background then return end
+  local overrides = win:get_config_overrides() or {}
+  if overrides.background then
+    overrides.background = nil
+  else
+    overrides.background = still_background
+  end
+  win:set_config_overrides(overrides)
+end)
+
 config.window_padding = {
   left = 10,
   right = 10,
@@ -152,6 +186,7 @@ local function build_help_choices()
     { id = "copy", label = "󰅌  复制  │ Ctrl+Shift+C / Ctrl+Shift+V         复制 / 粘贴剪贴板" },
     { id = "fullscreen", label = "󰊓  窗口  │ Alt+Enter                           切换全屏" },
     { id = "drag", label = "󰆾  窗口  │ Alt+鼠标左键拖动                    移动无边框窗口" },
+    { id = "onewu", label = "󰸉  背景  │ Alt+b / LEADER+b                    切换 OneWu 动态 / 静态背景" },
     { id = "reload", label = "󰑓  配置  │ Alt+r / LEADER+r                    重载 WezTerm 配置" },
     { id = "palette", label = "󰘳  命令  │ Ctrl+Shift+P                        打开 WezTerm 命令面板" },
     -- newWindowsEvn (PowerShell DevKit) 常用命令（回车直接发送到当前终端执行）
@@ -191,6 +226,7 @@ local help_actions = {
   prev_tab = act.ActivateTabRelative(-1),
   copy_mode = act.ActivateCopyMode,
   fullscreen = act.ToggleFullScreen,
+  onewu = toggle_onewu,
   reload = act.ReloadConfiguration,
   palette = act.ActivateCommandPalette,
   -- newWindowsEvn 命令
@@ -526,6 +562,7 @@ local leader_bindings = {
   { key = "g", action = send_cmd("lg") },
   { key = "?", shift = true, action = show_help },
   { key = "/", action = show_help },
+  { key = "b", action = toggle_onewu },
   { key = "r", action = act.ReloadConfiguration },
 }
 
